@@ -1,7 +1,7 @@
 """Start-up animation playing on a drawn render of the knob (no product photo).
 
-Draws the Waveshare knob at a three-quarter angle: blue ribbed bezel, black back
-ring, black glass, with the start-up animation mapped onto the screen.
+Draws the Waveshare knob straight on: blue bezel (a sliver of the ribbed side and
+black back ring shows below), black glass, with the start-up animation mapped onto the screen.
 
 Usage: python3 tools/device_mockup.py <guide-out folder> <out.gif> [still.png]
 Uses the landing-NN.ppm frames written by tools/host-checks/guide_shots.cpp.
@@ -16,12 +16,12 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 still = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 
-W, H = 640, 560
+W, H = 580, 600
 BG = (15, 17, 19)
-CX, CY = 280, 284          # centre of the front face
-SQ = 0.80                  # horizontal squash for the three-quarter view
+CX, CY = 290, 284          # centre of the front face
+SQ = 1.0                   # horizontal squash (1 = straight on)
 R_OUT, R_BEZEL, R_SCREEN = 236, 200, 174
-DEPTH, LIFT = 86, -10      # how far the body goes back (right and slightly up)
+DEPTH, LIFT = 0, 22        # how far the body shows behind the face (right, down)
 BLACK_SHARE = 0.38         # back part of the body is black
 S = 2                      # supersampling
 
@@ -45,14 +45,14 @@ def device():
     img = Image.new("RGB", size, BG)
     # Shadow on the "table".
     sh = Image.new("L", (W // 4, H // 4), 0)
-    ImageDraw.Draw(sh).ellipse(((CX - 150) / 4, (CY + 200) / 4, (CX + DEPTH + 230) / 4, (CY + 262) / 4), fill=170)
+    ImageDraw.Draw(sh).ellipse(((CX - 220) / 4, (CY + 230) / 4, (CX + DEPTH + 220) / 4, (CY + 290) / 4), fill=170)
     sh = sh.filter(ImageFilter.GaussianBlur(6)).resize(size, Image.BILINEAR)
     img.paste((0, 0, 0), (0, 0), sh)
 
     # Body: stacked faces from back to front.
     body = Image.new("L", size, 0)
     blue_part = Image.new("L", size, 0)
-    steps = DEPTH * S
+    steps = max(abs(DEPTH), abs(LIFT)) * S
     for i in range(steps, -1, -1):
         t = i / steps
         box = ell(CX + DEPTH * t, CY + LIFT * t, R_OUT)
