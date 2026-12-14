@@ -7,13 +7,12 @@
 
 VT Imp Dial is free firmware that turns a Waveshare round touch-screen knob into a Bluetooth remote for the **Vitruvian Trainer+**. Set the weight, pick the mode, pick up the handles and lift. The dial counts your reps, shows your range of motion, ends the set when you put the handles back, and needs no phone.
 
-<p align="center">
-  <img src="docs/images/anim/set.gif" width="190" alt="A set from pickup to summary">
-  <img src="docs/images/anim/picker.gif" width="190" alt="Turning through the modes">
-  <img src="docs/images/anim/fiendish.gif" width="190" alt="Fiendish Theme and Balor Mode">
-  <img src="docs/images/anim/timer.gif" width="190" alt="Timer counting down">
-</p>
-<p align="center"><sub>Animations drawn by the dial's own screen code.</sub></p>
+<table align="center">
+  <tr><td align="center"><img src="docs/images/anim/set.gif" width="220" alt="A whole set"><br><sub>A whole set</sub></td><td align="center"><img src="docs/images/anim/reps.gif" width="220" alt="Rep counts"><br><sub>Rep counts</sub></td><td align="center"><img src="docs/images/anim/weight.gif" width="220" alt="Turning the weight"><br><sub>Turning the weight</sub></td></tr>
+  <tr><td align="center"><img src="docs/images/anim/mode-change.gif" width="220" alt="Changing mode"><br><sub>Changing mode</sub></td><td align="center"><img src="docs/images/anim/navigate.gif" width="220" alt="Swiping between pages"><br><sub>Swiping between pages</sub></td><td align="center"><img src="docs/images/anim/timer.gif" width="220" alt="Timer"><br><sub>Timer</sub></td></tr>
+  <tr><td align="center"><img src="docs/images/anim/settings.gif" width="220" alt="Settings"><br><sub>Settings</sub></td><td align="center"><img src="docs/images/anim/training.gif" width="220" alt="Training settings"><br><sub>Training settings</sub></td><td align="center"><img src="docs/images/anim/fiendish.gif" width="220" alt="Fiendish Theme"><br><sub>Fiendish Theme</sub></td></tr>
+</table>
+<p align="center"><sub>Every animation is drawn by the dial's own screen code. The circles and arrows show where to tap, swipe or turn.</sub></p>
 
 ---
 

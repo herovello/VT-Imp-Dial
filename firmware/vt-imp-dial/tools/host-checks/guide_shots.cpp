@@ -101,12 +101,14 @@ struct Anim {
     std::string name; int n = 0; FILE* times;
     explicit Anim(const std::string& n_) : name(n_) { times = std::fopen(("guide-out/anim-" + name + ".txt").c_str(), "w"); }
     ~Anim() { std::fclose(times); }
-    void frame(const Scene& s, int ms) {
+    // gesture: optional note for tools/guide_pngs.py, such as "swipe-up",
+    // "turn-cw" or "tap:180:98" (x:y on the 360x360 screen).
+    void frame(const Scene& s, int ms, const char* gesture = "") {
         ready_face::draw(lcd, s.lb, s.status, s.page, s.color.name, s.color.any ? s.color.visible : nullptr,
                          false, s.modes, s.feedback, s.reps, s.battery, s.ui);
         char buf[16]; std::snprintf(buf, sizeof(buf), "-%02d", n++);
         save("anim-" + name + buf);
-        std::fprintf(times, "%d\n", ms);
+        std::fprintf(times, "%d %s\n", ms, gesture);
     }
 };
 static void startClean(const Scene& s) {
@@ -184,6 +186,108 @@ static void animations() {
             if (t == 0) s.ui.clock.state = ready_clocks::State::Finished;
             a.frame(s, t == 0 ? 2000 : 1000);
         }
+    }
+}
+
+static void fillMenu(Scene& s, ready_menu::Menu& menu, const char* hint = "") {
+    ready_menu::Prefs prefs;
+    static char values[3][24];
+    for (int row = 0; row < 3; ++row) {
+        const auto item = menu.neighbor(row - 1);
+        s.ui.labels[row] = ready_menu::label(item);
+        ready_menu::value(values[row], sizeof(values[row]), item, prefs, s.modes, false, s.color.name);
+        s.ui.values[row] = values[row];
+    }
+    s.ui.menuHint = hint;
+}
+
+static void moreAnimations() {
+    ready_modes::setFiendishTheme(false);
+    // Changing mode: tap the mode name, turn, Apply.
+    {
+        Anim a("mode-change");
+        Scene s = base(); startClean(s);
+        a.frame(s, 1000);
+        a.frame(s, 500, "tap:110:98");
+        s.page = ready_face::Page::ModePicker; startClean(s); a.frame(s, 700);
+        s.modes.cursor = ready_modes::kTut; a.frame(s, 500, "turn-cw");
+        s.modes.cursor = ready_modes::kTutBeast; a.frame(s, 500, "turn-cw");
+        s.modes.cursor = ready_modes::kEcho; a.frame(s, 900);
+        a.frame(s, 500, "tap:240:250");
+        s.page = ready_face::Page::Ready; s.modes.selected = ready_modes::kEcho; startClean(s); a.frame(s, 1800);
+    }
+    // Turning the weight: slow clicks by 1 lb, then a brisk turn by 5 lb.
+    {
+        Anim a("weight");
+        Scene s = base(); s.lb = 40; startClean(s);
+        a.frame(s, 900);
+        for (int lb = 41; lb <= 43; ++lb) { s.lb = lb; a.frame(s, 420, "turn-cw"); }
+        a.frame(s, 500);
+        const int fast[] = {44, 45, 50, 55, 60, 65, 70};
+        for (int lb : fast) { s.lb = lb; a.frame(s, 160, "turn-cw-fast"); }
+        a.frame(s, 900);
+        const int back[] = {69, 68, 67, 65, 60, 55, 50};
+        for (int lb : back) { s.lb = lb; a.frame(s, lb >= 67 ? 380 : 160, lb >= 67 ? "turn-ccw" : "turn-ccw-fast"); }
+        a.frame(s, 1500);
+    }
+    // Rep counts: working reps 1 to 10 with Stop at top at rep 10.
+    {
+        Anim a("reps");
+        Scene s = base(); s.ui.stopAtRep = 10;
+        s.reps.source = ready_reps::Source::Trainer; s.reps.phase = ready_reps::Phase::Active;
+        s.reps.warmupTarget = 3; s.reps.warmup = 3; s.reps.working = 0;
+        s.reps.load.currentTenthsLb = 400; s.reps.load.currentTenthsKg = 181;
+        s.reps.insight.tickPermille = 900; s.reps.insight.romPermille = 300;
+        startClean(s);
+        for (int r = 1; r <= 10; ++r) {
+            s.reps.pendingRep = true; s.reps.insight.romPermille = 940; a.frame(s, 420);
+            s.reps.pendingRep = false; s.reps.working = r; s.reps.insight.romPermille = 380;
+            s.ui.repFlash = true; a.frame(s, 280);
+            s.ui.repFlash = false; a.frame(s, r == 10 ? 1600 : 380);
+        }
+    }
+    // Getting around: swipes from Home to each page and back.
+    {
+        Anim a("navigate");
+        Scene home = base();
+        Scene timer = base(); timer.page = ready_face::Page::Timer;
+        timer.ui.clock.duration = 90; timer.ui.clock.seconds = 90; timer.ui.clock.selectedPreset = 2;
+        Scene watch = base(); watch.page = ready_face::Page::Stopwatch;
+        watch.ui.clock.state = ready_clocks::State::Running; watch.ui.clock.seconds = 83;
+        watch.ui.clock.topLap = 3; watch.ui.clock.lapRowsMs = {21480, 30120, 31400};
+        watch.ui.clock.progress = ready_clocks::ringSteps * 23 / 60;
+        Scene settings = base(); settings.page = ready_face::Page::Settings;
+        { ready_menu::Menu m; m.selectGroup(ready_menu::Group::Settings); m.focus = ready_menu::Item::Bluetooth; fillMenu(settings, m); }
+        Scene training = base(); training.page = ready_face::Page::Training;
+        { ready_menu::Menu m; m.selectGroup(ready_menu::Group::Training); m.focus = ready_menu::Item::RepBeats; fillMenu(training, m); }
+        struct Step { Scene* to; const char* gesture; };
+        const Step steps[] = {{&timer, "swipe-up"}, {&home, "swipe-down"}, {&watch, "swipe-down"}, {&home, "swipe-up"},
+                              {&settings, "swipe-left"}, {&home, "swipe-right"}, {&training, "swipe-right"}, {&home, "swipe-left"}};
+        Scene* at = &home; startClean(home); a.frame(home, 900);
+        for (const auto& st : steps) {
+            a.frame(*at, 650, st.gesture);
+            startClean(*st.to); a.frame(*st.to, 1200);
+            at = st.to;
+        }
+    }
+    // Scrolling the Settings and Training lists.
+    for (int g = 0; g < 2; ++g) {
+        const bool training = g == 1;
+        Anim a(training ? "training" : "settings");
+        Scene s = base(); s.page = training ? ready_face::Page::Training : ready_face::Page::Settings;
+        ready_menu::Menu m; m.selectGroup(training ? ready_menu::Group::Training : ready_menu::Group::Settings);
+        m.focus = training ? ready_menu::trainingItems[0] : ready_menu::settingsItems[0];
+        fillMenu(s, m); startClean(s); a.frame(s, 900);
+        const int count = training ? ready_menu::trainingCount : ready_menu::settingsCount;
+        for (int i = 1; i < count; ++i) {
+            m.move(1);
+            const char* hint = m.focus == ready_menu::Item::FiendishTheme ? "Mode names and Balor art" :
+                               m.focus == ready_menu::Item::Landing ? "Animation at power-on" :
+                               m.focus == ready_menu::Item::Complications ? "Show adjustment beside mode" :
+                               m.focus == ready_menu::Item::RepCounter ? "Through the speaker · warm-ups beep" : "";
+            fillMenu(s, m, hint); a.frame(s, 620, "turn-cw");
+        }
+        a.frame(s, 1200);
     }
 }
 
@@ -332,6 +436,7 @@ int main() {
         }
     }
     animations();
+    moreAnimations();
     std::printf("guide screens written to guide-out/\n");
     return 0;
 }
