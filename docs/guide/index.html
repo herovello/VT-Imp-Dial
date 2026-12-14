@@ -302,16 +302,23 @@
 </ul>
 
 <h2 id="speaker">Spoken reps or beeps on a Bluetooth speaker</h2>
+<p>The knob has a second chip that can play spoken reps (male or female voice) or beeps on a Bluetooth speaker, on the beat at the top of each rep. AirPods and other Bluetooth headphones work too. It's optional. The dial works the same without it.</p>
+<p class="note warn"><b>The speaker chip is installed separately, with the USB-C plug flipped over at the knob.</b> The knob's USB-C port reaches the dial chip one way up and the speaker chip the other way up.</p>
+<figure><img src="../images/usb-flip.svg" alt="Plugged in one way the computer sees the dial chip. Flip the plug over at the knob and it sees the speaker chip." style="width:100%;max-width:640px"></figure>
+<h3>Set it up once</h3>
+<ol>
+  <li><b>Install the dial first</b> from the <a href="../install/">installer page</a>, if you haven't already.</li>
+  <li><b>Unplug the USB-C cable at the knob, flip the plug over, and plug it back in.</b> Leave the computer end alone.</li>
+  <li>On the installer page, click <b>Install the speaker chip</b>. Choose the port named <b>USB Serial</b> or <b>USB-SERIAL CH340</b>, not "USB JTAG". Leave <b>Erase device</b> unticked. It takes a few minutes.</li>
+  <li><b>Flip the plug back</b> the original way, so the next dial update finds the dial chip.</li>
+  <li>On the dial: <b>Settings → Speaker → Pair</b>. Put your speaker in pairing mode (on AirPods, open the case and hold its button until the light flashes white). Pairing searches for up to 60 seconds.</li>
+  <li>Choose <b>Training → Rep counter</b>: Beeps, Male voice or Female voice. Set the <b>Volume</b> on the Speaker page.</li>
+</ol>
 <div class="side">
   <figure><img src="../images/screens/speaker.png" alt="Speaker page"><figcaption><b>Speaker.</b> Status, volume, Pair and Disconnect.</figcaption></figure>
   <div>
-    <p>The knob's second chip plays spoken reps (male or female voice) or beeps on a Bluetooth speaker, on the beat at the top of each rep. AirPods and other Bluetooth headphones work too.</p>
-    <ol>
-      <li>Install the speaker chip from the <a href="../install/#speaker">installer page</a>, with the USB-C plug flipped.</li>
-      <li>On the dial: <b>Settings → Speaker → Pair</b>, then put the speaker in pairing mode.</li>
-      <li>Choose <b>Training → Rep counter</b>: Beeps, Male voice or Female voice.</li>
-    </ol>
-    <p><b>Settings → Speaker Bluetooth</b> turns the speaker connection off without forgetting the pairing.</p>
+    <p>If the Speaker page says <b>Reinstall the speaker chip</b>, the chip has no firmware or an older version. Repeat steps 2 to 4.</p>
+    <p>A dropped speaker is retried every 20 seconds. <b>Settings → Speaker Bluetooth → Off</b> stops that without forgetting the pairing. AirPods add their own Bluetooth delay of about a fifth of a second.</p>
   </div>
 </div>
 

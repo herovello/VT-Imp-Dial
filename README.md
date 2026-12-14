@@ -58,6 +58,22 @@ A new knob needs the USB cable for its first install. Updates use the same web i
 
 ---
 
+## Speaker setup (optional)
+
+The knob has a second chip for **spoken reps or beeps on a Bluetooth speaker** (AirPods work too). It's installed separately, and **you have to flip the USB-C plug over at the knob to reach it.**
+
+<p align="center"><img src="docs/images/usb-flip.svg" width="620" alt="Plugged in one way the computer sees the dial chip; flip the plug over at the knob and it sees the speaker chip"></p>
+
+1. Install the dial first from the [web installer](https://herovello.github.io/VT-Imp-Dial/install/).
+2. **Unplug the USB-C cable at the knob, flip the plug over, and plug it back in.**
+3. Click **Install the speaker chip** and choose the **USB Serial / CH340** port (not "USB JTAG"). Leave Erase unticked.
+4. **Flip the plug back** for normal dial updates.
+5. On the dial: **Settings → Speaker → Pair**, put the speaker in pairing mode, then choose **Training → Rep counter**.
+
+Full steps: [Spoken reps or beeps](https://herovello.github.io/VT-Imp-Dial/guide/#speaker) in the guide.
+
+---
+
 ## What you need
 
 | Part | Notes |
