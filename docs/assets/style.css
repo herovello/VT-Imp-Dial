@@ -131,3 +131,11 @@ details summary { cursor: pointer; font-weight: 600; }
 .side.ref li { margin-bottom: 8px; }
 .side.ref li::marker { color: var(--warn); font-weight: 800; }
 @media (max-width: 760px) { .side.ref { grid-template-columns: 1fr; } }
+
+/* Every setting */
+.settings-list { display: grid; gap: 12px; margin: 20px 0; }
+.setting { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; scroll-margin-top: 80px; }
+.setting h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.setting .meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); margin: 0 0 6px; }
+.setting .meta b { color: var(--text); font-weight: 600; }
+.setting p:last-child { margin: 0; }
