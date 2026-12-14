@@ -5,6 +5,8 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Hardware](https://img.shields.io/badge/hardware-Waveshare%20ESP32--S3%20Knob-green.svg)](https://www.aliexpress.us/item/3256809125345675.html)
 
+<p align="center"><img src="docs/images/imp-dial-startup.gif" width="300" alt="The Imp Dial start-up animation on the dial"><br><sub>The dial's landing screen: the 2-second start-up animation at power-on.</sub></p>
+
 VT Imp Dial is free firmware that turns a Waveshare round touch-screen knob into a Bluetooth remote for the **Vitruvian Trainer+**. Set the weight, pick the mode, pick up the handles and lift. The dial counts your reps, shows your range of motion, ends the set when you put the handles back, and needs no phone.
 
 > **Safety:** every stop on the dial is a Bluetooth command to the trainer. Before your first loaded set, read the **[Emergency stop](https://herovello.github.io/VT-Imp-Dial/guide/#emergency-stop)** section. Voice commands are a convenience, not a safety system: two-word commands like "stop set" work best, and none work every time.
