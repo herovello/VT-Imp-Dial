@@ -47,6 +47,7 @@
   <li><a href="#speaker">Spoken reps or beeps on a Bluetooth speaker</a></li>
   <li><a href="#fiendish">Fiendish Theme</a></li>
   <li><a href="#battery">Battery and charging</a></li>
+  <li><a href="#screen-reference">Screen reference: every part of every screen</a></li>
   <li><a href="#trouble">If something goes wrong</a></li>
 </ol>
 </nav>
@@ -202,20 +203,20 @@
   <figure><img src="../images/screens/editor-stop-at-top.png" alt="Stop at top editor"><figcaption><b>Stop at top.</b> End the set at the top of rep 8.</figcaption></figure>
 </div>
 <table>
-  <tr><th>Setting</th><th>What it does</th></tr>
-  <tr><td>Mode shortcut</td><td>Puts Per rep or Eccentric beside the mode name on Ready.</td></tr>
-  <tr><td>Rep beats</td><td>A short buzz for each working rep.</td></tr>
-  <tr><td>Rep counter</td><td>Spoken reps or beeps on a Bluetooth speaker (needs the speaker chip).</td></tr>
-  <tr><td>Rep reminder</td><td>A cue when you reach a chosen rep.</td></tr>
-  <tr><td>Set summary</td><td>Off, or 0:15 to 10:00. Also your rest countdown.</td></tr>
-  <tr><td>Speed auto-end</td><td>Ends the set after two reps 20% slower.</td></tr>
-  <tr><td>Stall stop</td><td>Default lets the trainer handle stalls, or set 1 to 10 seconds.</td></tr>
-  <tr><td>Start countdown</td><td>Off, or 1 to 10 seconds after you pick up.</td></tr>
-  <tr><td>Stop at top</td><td>Off, or a rep number where the set ends at the top.</td></tr>
-  <tr><td>Timer &amp; stopwatch</td><td>Show or hide each clock page, and the timer favourites.</td></tr>
-  <tr><td>Training modes</td><td>Show or hide each mode in the picker.</td></tr>
-  <tr><td>TUT target cue</td><td>A cue when TUT reaches your target load.</td></tr>
-  <tr><td>Voice control</td><td>Voice start, Voice stop and Clock voice.</td></tr>
+  <tr><th>Setting</th><th>What it does</th><th>Default</th></tr>
+  <tr><td>Mode shortcut</td><td>Puts Per rep or Eccentric beside the mode name on Ready, instead of a small shortcut under the weight.</td><td>Off</td></tr>
+  <tr><td>Rep beats</td><td>A short buzz for each new working rep. Warmups stay quiet. Needs Vibration on.</td><td>On</td></tr>
+  <tr><td>Rep counter</td><td>Off, Beeps, Male voice or Female voice on a Bluetooth speaker, at the top of each rep. Counts aloud to 50, then beeps. Needs the speaker chip.</td><td>Off</td></tr>
+  <tr><td>Rep reminder</td><td>A cue once you reach a chosen working rep (1 to 99). Counting carries on.</td><td>Off</td></tr>
+  <tr><td>Set summary</td><td>Shows the summary after each set, for 0:15 to 10:00. The same time is your rest countdown.</td><td>1:30</td></tr>
+  <tr><td>Speed auto-end</td><td>Ends the set after two reps in a row at least 20% slower than your first full-weight rep. Off still shows the red ring and one buzz.</td><td>On</td></tr>
+  <tr><td>Stall stop</td><td><b>Default</b> lets the trainer handle stalls. Or set 1 to 10 seconds for the dial to stop the set after a stall of that length.</td><td>Default</td></tr>
+  <tr><td>Start countdown</td><td>A delay of 1 to 10 seconds after you pick up, before resistance comes on.</td><td>Off</td></tr>
+  <tr><td>Stop at top</td><td>Ends the set at the top of a chosen rep (1 to 99), so the weight releases before you lower it. Not in Echo or Eccentric Only. Try it light first.</td><td>Off</td></tr>
+  <tr><td>Timer &amp; stopwatch</td><td>Show or hide the Timer page, the Stopwatch page and the timer favourites.</td><td>All shown</td></tr>
+  <tr><td>Training modes</td><td>Show or hide each mode in the picker.</td><td>Old School, TUT, TUT Beast, Echo</td></tr>
+  <tr><td>TUT target cue</td><td>A cue on each TUT or TUT Beast rep that reaches your target load.</td><td>On</td></tr>
+  <tr><td>Voice control</td><td>Voice start, Voice stop and Clock voice, each on its own switch.</td><td>All off</td></tr>
 </table>
 
 <h2 id="settings">Settings</h2>
@@ -226,16 +227,21 @@
   <figure><img src="../images/screens/firmware-version.png" alt="Firmware version"><figcaption><b>Firmware version.</b> Shows the installed release.</figcaption></figure>
 </div>
 <table>
-  <tr><th>Setting</th><th>What it does</th></tr>
-  <tr><td>Bluetooth</td><td>Search, connect, auto-connect and forget a trainer.</td></tr>
-  <tr><td>Brightness</td><td>Screen brightness.</td></tr>
-  <tr><td>Fiendish Theme</td><td>Alternate mode names and Balor artwork (<a href="#fiendish">below</a>).</td></tr>
-  <tr><td>Landing screen</td><td>The 2-second Imp Dial animation at power-on.</td></tr>
-  <tr><td>Machine diagnostics</td><td>The last fault the trainer reported, and its temperatures.</td></tr>
-  <tr><td>Screen sleep</td><td>Turns the screen off on idle Ready after 30 s to 5 min.</td></tr>
-  <tr><td>Speaker, Speaker Bluetooth</td><td>Pair, volume and on/off for the speaker chip.</td></tr>
-  <tr><td>Vibration</td><td>Master switch for all buzzes. Test it here.</td></tr>
-  <tr><td>Weight ticks, Weight turning, Weight units</td><td>How the weight is shown and how fast it turns.</td></tr>
+  <tr><th>Setting</th><th>What it does</th><th>Default</th></tr>
+  <tr><td>Bluetooth</td><td>Search trainers, connect, disconnect, auto-connect and forget.</td><td>Auto-connect on</td></tr>
+  <tr><td>Brightness</td><td>Screen brightness. Turn to preview.</td><td>100%</td></tr>
+  <tr><td>Fiendish Theme</td><td>Alternate mode names and Balor artwork (<a href="#fiendish">below</a>). Training doesn't change.</td><td>Off</td></tr>
+  <tr><td>Firmware version</td><td>The installed release, such as V1.</td><td></td></tr>
+  <tr><td>Landing screen</td><td>The 2-second Imp Dial animation at power-on. Tap or turn to skip it.</td><td>On</td></tr>
+  <tr><td>LED color</td><td>Blue, Green, Teal, Yellow, Pink, Red, Purple or None. Sets the dial's ring and the trainer's deck lights.</td><td></td></tr>
+  <tr><td>Machine diagnostics</td><td>The last fault the trainer reported, named, with its temperature readings. Kept after a restart.</td><td></td></tr>
+  <tr><td>Screen sleep</td><td>Turns the screen off on idle Ready after 30 s, 1, 2 or 5 minutes. Tap or turn to wake. It never sleeps during a set.</td><td>1 minute</td></tr>
+  <tr><td>Speaker</td><td>Speaker status, Volume, Pair (searches for 60 seconds) and Disconnect.</td><td></td></tr>
+  <tr><td>Speaker Bluetooth</td><td>Off stops the speaker chip searching for and reconnecting to your speaker, and keeps the pairing.</td><td>On</td></tr>
+  <tr><td>Vibration</td><td>Master switch for every buzz. Tap Test to try it.</td><td>On</td></tr>
+  <tr><td>Weight ticks</td><td>The lit ticks around the weight on Ready.</td><td>On</td></tr>
+  <tr><td>Weight turning</td><td>Default: 1 lb steps, then 5 lb when turning briskly. Quick: 5 lb, then 10 lb.</td><td>Default</td></tr>
+  <tr><td>Weight units</td><td>lb or kg.</td><td>lb</td></tr>
 </table>
 
 <h2 id="voice">Voice control</h2>
@@ -284,6 +290,95 @@
   <figure><img src="../images/screens/charge-82.png" alt="Charging bolt with 82 percent"><figcaption><b>…then the bolt.</b> With the last reading from before you plugged in.</figcaption></figure>
 </div>
 <p>The knob can only tell that USB power is present, not whether the battery is full. The percentage is the last reading taken on battery.</p>
+
+<h2 id="screen-reference">Screen reference</h2>
+<p>What every part of each screen means. The numbers match the list beside each picture.</p>
+
+<h3 id="ref-ready">Ready (Home)</h3>
+<div class="side ref">
+  <figure><img src="../images/labelled/ready-labelled.png" alt="Ready screen with numbered callouts"></figure>
+  <ol>
+    <li><b>Battery.</b> Percentage on battery. On USB power it alternates <b>USB</b> and a yellow bolt with the last battery reading.</li>
+    <li><b>Connection.</b> <b>Trainer connected</b>, <b>Finding trainer</b>, <b>Connecting</b> or <b>Unavailable</b>. Tap it to open Bluetooth and see what the dial is waiting for.</li>
+    <li><b>Mode.</b> The training mode. Tap to choose another.</li>
+    <li><b>Adjustment.</b> <b>Per rep</b> (weight added or removed each rep, shown per cable) or, in Echo, <b>Eccentric</b> (100 to 130%). Tap to edit. Only shown here with Training → Mode shortcut on. Otherwise a small <b>Per rep ›</b> sits below the weight.</li>
+    <li><b>Weight.</b> Target per cable, or the Echo level (Hard, Harder, Hardest, Epic). Turn the ring to change it.</li>
+    <li><b>Units.</b> lb or kg per cable (Settings → Weight units).</li>
+    <li><b>Status.</b> What happens next: <b>Learning start height</b> (hold still), <b>Move to start</b> (pick up to begin), <b>Movement detected · hold steady</b>, <b>Say: Start</b> (Voice start), <b>Return handles to deck</b>, or a reason a set can't start yet, such as the first Old School check.</li>
+    <li><b>Weight ticks.</b> One lit tick per 10 lb, in your LED colour. Turn off in Settings → Weight ticks.</li>
+    <li><b>Clock dots.</b> Stopwatch above, Home in the middle, Timer below. The bright dot is where you are. Hidden clocks drop out.</li>
+    <li><b>Page dots.</b> Training, Home, Settings, from left to right.</li>
+  </ol>
+</div>
+
+<h3 id="ref-warmup">Warmup reps</h3>
+<div class="side ref">
+  <figure><img src="../images/labelled/set-warmup-2-labelled.png" alt="Warmup screen with numbered callouts"></figure>
+  <ol>
+    <li><b>Calibration count.</b> Warmup reps done out of three. The trainer uses them to learn your range before working resistance comes on.</li>
+    <li><b>Warmup label.</b> Warmup reps don't count toward your set, and they don't buzz. With a speaker rep counter, they get a soft beep.</li>
+  </ol>
+</div>
+
+<h3 id="ref-rep">During a working rep</h3>
+<div class="side ref">
+  <figure><img src="../images/labelled/set-working-4-labelled.png" alt="Working rep screen with numbered callouts"></figure>
+  <ol>
+    <li><b>Mode.</b> Locked during the set.</li>
+    <li><b>Adjustment.</b> Read-only during the set.</li>
+    <li><b>Working reps.</b> Reps the trainer has counted. With Stop at top on, a line under it reads <b>Reps · ends at rep N</b>.</li>
+    <li><b>Live load.</b> The live force on the weaker cable against your selected weight. <b>Yellow</b> while the trainer is still ramping up, <b>white</b> once it reaches full weight. TUT modes say whether you're below or on target.</li>
+    <li><b>End set.</b> Stops the set now. A double-tap anywhere on the screen does the same.</li>
+    <li><b>Range ring.</b> Follows your cable position around the rim. The warmups teach it your full range. It turns <b>amber</b> with <b>not counted: go higher</b> if you turn around before the trainer counts the rep. It turns <b>red</b> when a rep is 20% slower than your first full-weight rep. It flashes in your LED colour as each rep is confirmed.</li>
+    <li><b>Top tick.</b> The white tick marks the height where the trainer counts the top of a rep. It adjusts as you lift.</li>
+  </ol>
+</div>
+<p>When you use both cables, two thin bars beside the number show each cable's force against your weight. They hide when you use one side only. If Bluetooth readings pause for a few seconds, the screen says so, and the set carries on.</p>
+<div class="side ref">
+  <figure><img src="../images/labelled/set-working-pending-5-labelled.png" alt="Grey rep number with a callout"></figure>
+  <ol>
+    <li><b>Grey number.</b> You've reached the top of the next rep, and the dial is waiting for the trainer to confirm it. The spoken count or beep plays now, on the beat. It turns white when confirmed, and the next top repeats the number if the rep wasn't counted.</li>
+  </ol>
+</div>
+
+<h3 id="ref-summary">Set summary</h3>
+<div class="side ref">
+  <figure><img src="../images/labelled/summary-labelled.png" alt="Set summary with numbered callouts"></figure>
+  <ol>
+    <li><b>Mode and weight</b> of the set you just did.</li>
+    <li><b>Rest left.</b> Your rest countdown.</li>
+    <li><b>Working reps</b> the trainer counted.</li>
+    <li><b>Short reps.</b> Reads <b>working reps · +2 not counted (short)</b> when some reps didn't go high enough.</li>
+    <li><b>Range · balance · speed.</b> Average range of motion compared with what the warmups learned, the left/right split of the work, and how much slower your last reps were than your first full-weight rep. The speed turns orange at a 25% drop or more.</li>
+    <li><b>Full weight.</b> The rep where the trainer reached your full weight, or <b>Never reached full weight</b>.</li>
+    <li><b>Result.</b> How many working reps reached your selected weight. Echo shows its peak load instead. If the set stopped on its own, this line gives the reason.</li>
+    <li><b>Ready.</b> Closes the summary early.</li>
+    <li><b>Rest ring.</b> Counts down around the rim. Turn the ring to add or take off 15 seconds. At zero it pulses and the dial buzzes.</li>
+  </ol>
+</div>
+
+<h3 id="ref-timer">Timer</h3>
+<div class="side ref">
+  <figure><img src="../images/labelled/timer-labelled.png" alt="Timer with numbered callouts"></figure>
+  <ol>
+    <li><b>Time.</b> Before you start, turn the ring to set it. Slow clicks move 1 second and brisk ones 15 seconds, from 0:01 to 99:59.</li>
+    <li><b>Favourites.</b> Tap to pick 0:30, 1:00 or 1:30. Turn to a new time, then hold a favourite to save it there. Hide them in Training → Timer &amp; stopwatch.</li>
+    <li><b>Controls.</b> Start, then Pause and Stop. At zero, <b>Repeat</b> runs the same time again, and the dial buzzes twice if Vibration is on.</li>
+    <li><b>Ring.</b> Shrinks as time runs out, in your LED colour on a dim track.</li>
+    <li><b>Clock dots.</b> Where you are in the vertical pages.</li>
+  </ol>
+</div>
+
+<h3 id="ref-stopwatch">Stopwatch</h3>
+<div class="side ref">
+  <figure><img src="../images/labelled/stopwatch-labelled.png" alt="Stopwatch with numbered callouts"></figure>
+  <ol>
+    <li><b>Total time.</b></li>
+    <li><b>Laps.</b> The three newest splits, each timed from the previous lap. Turn the ring anticlockwise to see older ones. It holds up to 1,024 laps.</li>
+    <li><b>Controls.</b> Start, Lap and Stop, then Resume and Reset.</li>
+    <li><b>Ring.</b> Fills once a minute.</li>
+  </ol>
+</div>
 
 <h2 id="trouble">If something goes wrong</h2>
 <details><summary>The dial never says "Move to start"</summary>

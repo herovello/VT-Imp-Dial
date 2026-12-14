@@ -45,6 +45,7 @@ The dial would not exist without Project Phoenix. Please consider supporting the
 |---|---|---|
 | **Web installer** | [herovello.github.io/VT-Imp-Dial/install](https://herovello.github.io/VT-Imp-Dial/install/) | Plug the knob in with USB-C, click **Install** in Chrome or Edge. Installs the dial and, optionally, the speaker chip. |
 | **Illustrated guide** | [herovello.github.io/VT-Imp-Dial/guide](https://herovello.github.io/VT-Imp-Dial/guide/) | Every screen, how to start and stop sets, settings and troubleshooting. |
+| **Screen reference** | [What every part of every screen means](https://herovello.github.io/VT-Imp-Dial/guide/#screen-reference) | Numbered callouts for Ready, warmups, a working rep, the set summary, Timer and Stopwatch, plus every setting and its default. |
 | **Firmware files** | [Releases](https://github.com/herovello/VT-Imp-Dial/releases/latest) | Built firmware for both chips, and the source with a Mac command-line installer. |
 | **Full manual** | [docs/reference.md](docs/reference.md) | Every setting in detail and the notes for every test build. |
 
@@ -156,6 +157,7 @@ VT-Imp-Dial/
 
 - **[Project Phoenix](https://github.com/9thLevelSoftware/Project-Phoenix-MP)** by 9th Level Software and the Phoenix contributors. Everything the dial knows about talking to the Trainer+ over Bluetooth was learned from the Phoenix app: starting and stopping sets, the training modes and resistance, rep and load reports, LED colours, and stall handling. The name **Imp** is a tribute to Phoenix's creator. Please [support Phoenix on Ko-fi](https://ko-fi.com/phoenixredux).
 - **[yeti-knob-cup](https://github.com/Schnibbz/yeti-knob-cup)** by Schnibbz, for the magnetic backing.
+- **Artwork:** the Imp Dial start-up art and the Balor artwork were created with ChatGPT image generation, then prepared for the dial's screen.
 - Open-source libraries and voices: see [NOTICE.md](NOTICE.md).
 
 ---

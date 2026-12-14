@@ -25,6 +25,10 @@ Each library is downloaded at build time under its own license, except where not
 - [Waveshare ESP32-S3 Knob Touch LCD 1.8](https://www.waveshare.com/product/esp32-s3-knob-touch-lcd-1.8.htm)
 - [yeti-knob-cup](https://github.com/Schnibbz/yeti-knob-cup) by Schnibbz, a magnetic backing for the knob
 
+## Artwork
+
+The Imp Dial start-up art and the Balor artwork (`firmware/vt-imp-dial/art/`) were created with ChatGPT image generation and prepared for the dial's 360×360 screen by the scripts in `firmware/vt-imp-dial/tools/`.
+
 ## Trademarks
 
 Vitruvian and Trainer+ are trademarks of their owners. VT Imp Dial isn't affiliated with or endorsed by Vitruvian (RCI Fitness), Waveshare or Project Phoenix.
