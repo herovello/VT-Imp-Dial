@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install · VT Imp Dial</title>
+<meta name="description" content="Install or update the VT Imp Dial firmware from your browser over USB.">
+<link rel="icon" href="../images/imp-dial-art.jpg">
+<link rel="stylesheet" href="../assets/style.css">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+</head>
+<body>
+<header class="site-header"><div class="inner">
+  <a class="brand" href="../"><img src="../images/imp-dial-art.jpg" alt="">VT Imp Dial</a>
+  <nav>
+    <a href="./" aria-current="page">Install</a>
+    <a href="../guide/">Guide</a>
+    <a href="https://github.com/herovello/VT-Imp-Dial">GitHub</a>
+    <a href="https://ko-fi.com/herovello">Tip</a>
+  </nav>
+</div></header>
+
+<main class="narrow">
+<p class="eyebrow">Install</p>
+<h1>Install from your browser</h1>
+<p class="lede">Use Chrome or Edge on a Mac, Windows or Linux computer, and one USB-C data cable. You don't need to install anything else.</p>
+<p><span class="version-tag">Dial firmware <b id="dial-version">…</b></span></p>
+
+<div class="note warn unsupported">
+  <b>This browser can't talk to USB devices.</b> Open this page in Google Chrome or Microsoft Edge on a computer. Safari, Firefox and phones don't support it.
+</div>
+
+<ol class="steps">
+  <li>
+    <h3>Plug in the dial</h3>
+    <p>Connect the knob to your computer with a USB-C <b>data</b> cable. Close any other page or program that might be using it, such as a serial monitor or another tab with this page.</p>
+  </li>
+  <li>
+    <h3>Check which chip you're connected to (optional)</h3>
+    <p>The knob has two chips, and the USB-C plug only reaches one of them. Which one depends on which way up the plug goes in. This check tells you which side you have.</p>
+    <div class="install-box">
+      <button class="btn" id="find">Find the dial</button>
+      <span id="find-result" class="muted" role="status"></span>
+    </div>
+  </li>
+  <li>
+    <h3>Install the dial</h3>
+    <p>Click <b>Install</b> and choose the port. On a Mac it is named <b>USB JTAG/serial debug unit</b>, and on Windows <b>USB Serial Device (COMx)</b>.</p>
+    <ul>
+      <li><b>First install on a new knob:</b> tick <b>Erase device</b> when asked. This removes the factory demo.</li>
+      <li><b>Updating:</b> leave <b>Erase device</b> unticked. Your settings, paired trainer and set history stay.</li>
+    </ul>
+    <p>It takes a few minutes, because it also installs the offline speech model. Keep the cable in until it says it's done. The dial then restarts and plays its start-up animation.</p>
+    <div class="install-box">
+      <esp-web-install-button manifest="manifest-dial.json">
+        <button slot="activate" class="btn primary">Install the dial</button>
+      </esp-web-install-button>
+    </div>
+  </li>
+  <li id="speaker">
+    <h3>Install the speaker chip (optional)</h3>
+    <p>Only needed for the spoken rep counter on a Bluetooth speaker or AirPods. <b>Unplug, flip the USB-C plug over at the knob</b>, and plug it back in. The port is now named <b>USB Serial</b>, <b>USB-SERIAL CH340</b> or similar. Click <b>Install</b>, choose that port and leave <b>Erase device</b> unticked. This chip installs more slowly, so allow a few minutes.</p>
+    <p>When it's done, flip the plug back for normal dial updates. Then on the dial go to <b>Settings → Speaker → Pair</b>.</p>
+    <div class="install-box">
+      <esp-web-install-button manifest="manifest-speaker.json">
+        <button slot="activate" class="btn">Install the speaker chip</button>
+      </esp-web-install-button>
+    </div>
+  </li>
+  <li>
+    <h3>Connect your trainer</h3>
+    <p>Turn the trainer on, close any phone app, and on the dial open <b>Settings → Bluetooth → Search trainers</b>. Then follow <a href="../guide/#first-set">Your first set</a> in the guide.</p>
+  </li>
+</ol>
+
+<h2>If it doesn't work</h2>
+<details><summary>No port shows up in the list</summary>
+<p>Try another cable. Many USB-C cables only charge. Then try the other USB port on your computer.</p></details>
+<details><summary>The list shows "USB Serial" or "CH340" when I want the dial</summary>
+<p>That's the speaker chip. Unplug, flip the USB-C plug over at the knob, and try again.</p></details>
+<details><summary>"Your ESP32 board is not supported"</summary>
+<p>You picked the dial button with the speaker chip connected, or the other way round. Flip the plug or use the other button.</p></details>
+<details><summary>"Failed to open serial port" or "Failed to initialize"</summary>
+<p>Close other tabs with this page, the Arduino IDE and any serial monitor. Unplug, plug back in and try again. If it still fails, restart the computer's browser and try once more.</p></details>
+<details><summary>The screen is black after installing</summary>
+<p>Unplug and replug the knob first. If it stays black, install again with <b>Erase device</b> ticked.</p></details>
+<details><summary>I'd rather build it myself</summary>
+<p>The source is on <a href="https://github.com/herovello/VT-Imp-Dial">GitHub</a>. Every release also has the built firmware files, and a Mac script (<code>install-on-mac.sh</code>) that builds and installs with the Arduino command-line tools.</p></details>
+
+<p class="muted">The dial firmware is installed over USB only. It never uses Wi-Fi.</p>
+</main>
+
+<footer class="site-footer"><div class="inner">
+  <nav>
+    <a href="../">Home</a><a href="./">Install</a><a href="../guide/">Guide</a>
+    <a href="https://github.com/herovello/VT-Imp-Dial">GitHub</a>
+    <a href="https://ko-fi.com/herovello">Tip the dial</a>
+    <a href="https://ko-fi.com/phoenixredux">Tip Project Phoenix</a>
+  </nav>
+  <p>VT Imp Dial is a hobby project. It isn't affiliated with or endorsed by Vitruvian, Waveshare or Project Phoenix. The trainer can apply heavy resistance, so start light, and you use the dial at your own risk.</p>
+</div></footer>
+
+<script>
+  if (!("serial" in navigator)) document.body.classList.add("no-serial");
+  fetch("manifest-dial.json").then(r => r.json()).then(m => {
+    document.getElementById("dial-version").textContent = m.version;
+  }).catch(() => { document.getElementById("dial-version").textContent = "not built yet"; });
+
+  // The knob's USB-C plug reaches the ESP32-S3 (native USB, Espressif vendor ID)
+  // one way up, and the speaker chip's USB serial bridge the other way up.
+  const ESPRESSIF = 0x303a;
+  const BRIDGES = { 0x1a86: "WCH (CH340/CH343)", 0x10c4: "Silicon Labs (CP210x)", 0x0403: "FTDI" };
+  document.getElementById("find").addEventListener("click", async () => {
+    const out = document.getElementById("find-result");
+    if (!("serial" in navigator)) { out.textContent = "Use Chrome or Edge on a computer."; return; }
+    try {
+      const port = await navigator.serial.requestPort();
+      const { usbVendorId } = port.getInfo();
+      if (usbVendorId === ESPRESSIF) {
+        out.innerHTML = "<b>Dial chip found.</b> You're ready to install the dial.";
+      } else if (usbVendorId in BRIDGES) {
+        out.innerHTML = "<b>Speaker chip found.</b> Flip the plug over to install the dial, or use the speaker chip button below.";
+      } else {
+        out.textContent = "That port isn't the knob. Try another port or cable.";
+      }
+    } catch (e) {
+      out.textContent = "No port chosen. If the list was empty, try another cable.";
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "VT Imp Dial",
+  "version": "__VERSION__",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "funding_url": "https://ko-fi.com/herovello",
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        { "path": "../firmware/dial/bootloader.bin", "offset": 0 },
+        { "path": "../firmware/dial/partitions.bin", "offset": 32768 },
+        { "path": "../firmware/dial/boot_app0.bin", "offset": 57344 },
+        { "path": "../firmware/dial/vt-imp-dial.bin", "offset": 65536 },
+        { "path": "../firmware/dial/srmodels.bin", "offset": 13697024 }
+      ]
+    }
+  ]
+}

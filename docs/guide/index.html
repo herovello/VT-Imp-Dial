@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide · VT Imp Dial</title>
+<meta name="description" content="How to get, install and use the VT Imp Dial, a Bluetooth remote dial for the Vitruvian Trainer+.">
+<link rel="icon" href="../images/imp-dial-art.jpg">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site-header"><div class="inner">
+  <a class="brand" href="../"><img src="../images/imp-dial-art.jpg" alt="">VT Imp Dial</a>
+  <nav>
+    <a href="../install/">Install</a>
+    <a href="./" aria-current="page">Guide</a>
+    <a href="https://github.com/herovello/VT-Imp-Dial">GitHub</a>
+    <a href="https://ko-fi.com/herovello">Tip</a>
+  </nav>
+</div></header>
+
+<main class="narrow">
+<p class="eyebrow">Guide</p>
+<h1>Get it, install it, lift with it.</h1>
+<p class="lede">Every picture on this page is the dial's real screen, drawn by the same code that runs on the knob.</p>
+
+<nav class="toc" aria-label="Contents">
+<ol>
+  <li><a href="#what-you-need">What you need</a></li>
+  <li><a href="#install">Install</a></li>
+  <li><a href="#magnetic-mount">Magnetic mount and battery (optional)</a></li>
+  <li><a href="#getting-around">Getting around</a></li>
+  <li><a href="#connecting">Connecting to your trainer</a></li>
+  <li><a href="#ready">The Ready screen</a></li>
+  <li><a href="#weight">Setting the weight</a></li>
+  <li><a href="#modes">Choosing a mode</a></li>
+  <li><a href="#first-set">Your first set</a></li>
+  <li><a href="#starting">Starting a set</a></li>
+  <li><a href="#during">During a set</a></li>
+  <li><a href="#stopping">Ending a set</a></li>
+  <li><a href="#summary">Set summary and rest</a></li>
+  <li><a href="#clocks">Timer and stopwatch</a></li>
+  <li><a href="#training">Training settings</a></li>
+  <li><a href="#settings">Settings</a></li>
+  <li><a href="#voice">Voice control</a></li>
+  <li><a href="#speaker">Rep counter on a speaker or AirPods</a></li>
+  <li><a href="#fiendish">Fiendish Theme</a></li>
+  <li><a href="#battery">Battery and charging</a></li>
+  <li><a href="#trouble">If something goes wrong</a></li>
+</ol>
+</nav>
+
+<h2 id="what-you-need">What you need</h2>
+<ul>
+  <li><b>The dial:</b> a <a href="https://www.aliexpress.us/item/3256809125345675.html">Waveshare ESP32-S3 Knob, 1.8-inch round touch screen</a>. It has two chips inside: the main ESP32-S3 runs the dial, and a second ESP32 can run the optional speaker feature.</li>
+  <li><b>A Vitruvian Trainer+.</b> The dial talks to it over Bluetooth. Close the phone app (Vitruvian or Phoenix) before you use the dial, because the trainer accepts one connection at a time.</li>
+  <li><b>A USB-C data cable</b> and a computer with Chrome or Edge, for the first install. Some USB-C cables only charge. If your computer sees nothing, try another cable.</li>
+  <li><b>Optional:</b> a Bluetooth speaker or AirPods for the spoken rep counter, and a battery, magnets and a 3D-printed cup to mount the dial (see <a href="#magnetic-mount">below</a>).</li>
+</ul>
+
+<h2 id="install">Install</h2>
+<p>Use the <a href="../install/">web installer</a>. Plug the dial into your computer, click <b>Install</b> and wait a few minutes. Nothing needs to be installed on your computer. Updates use the same page and keep your settings.</p>
+<p>The USB-C plug at the knob chooses which chip the computer sees. Plugged in one way, it sees the dial's main chip. Flipped over, it sees the speaker chip. The installer page explains how to tell which one you have.</p>
+
+<h2 id="magnetic-mount">Magnetic mount and battery (optional)</h2>
+<p>The knob runs from USB power out of the box. To make it cordless and stick it to the trainer or a rack:</p>
+<ul>
+  <li>Print the <a href="https://github.com/Schnibbz/yeti-knob-cup">yeti-knob-cup</a> magnetic backing (by Schnibbz).</li>
+  <li>Fit a small LiPo battery, like <a href="https://www.amazon.com/dp/B0FT3CZ6N1">this one</a>.</li>
+  <li>Glue in round magnets, like <a href="https://www.amazon.com/dp/B0F4KQZ164">these</a>.</li>
+</ul>
+<p class="note">This is the project author's next step too, so these parts haven't been tested together yet. Check the battery's connector and polarity against the knob before plugging it in.</p>
+
+<h2 id="getting-around">Getting around</h2>
+<div class="side">
+  <figure><img src="../images/screens/ready.png" alt="Ready screen showing 40 lb per cable in Old School"><figcaption><b>Home.</b> The middle of the three bottom dots is lit.</figcaption></figure>
+  <div>
+    <p>Home opens on the <b>Ready</b> screen. From there:</p>
+    <table>
+      <tr><th>Gesture</th><th>Goes to</th></tr>
+      <tr><td>Swipe right</td><td><a href="#training">Training</a> (left dot)</td></tr>
+      <tr><td>Swipe left</td><td><a href="#settings">Settings</a> (right dot)</td></tr>
+      <tr><td>Swipe up</td><td><a href="#clocks">Timer</a></td></tr>
+      <tr><td>Swipe down</td><td><a href="#clocks">Stopwatch</a></td></tr>
+      <tr><td>Turn the ring</td><td>Changes the weight, or scrolls a list</td></tr>
+      <tr><td>Tap</td><td>Opens the highlighted row or presses a button</td></tr>
+    </table>
+    <p>Swipe back toward Home to return. Tap the connection line at the top of any main page to open <a href="#connecting">Bluetooth</a>.</p>
+  </div>
+</div>
+
+<h2 id="connecting">Connecting to your trainer</h2>
+<p>A new dial doesn't know your trainer yet. Turn the trainer on, close any phone app, then open <b>Settings → Bluetooth → Search trainers</b>. Pick the ID that matches the one shown on your trainer.</p>
+<div class="gallery">
+  <figure><img src="../images/screens/bluetooth-nearby.png" alt="Nearby trainers list"><figcaption><b>Nearby trainers.</b> Turn to browse, tap to choose.</figcaption></figure>
+  <figure><img src="../images/screens/bluetooth.png" alt="Bluetooth page showing a connected trainer"><figcaption><b>Connected.</b> The dial reconnects on its own next time (Auto-connect).</figcaption></figure>
+  <figure><img src="../images/screens/ready-searching.png" alt="Ready screen while finding the trainer"><figcaption><b>Finding trainer.</b> Shown at the top until the trainer answers.</figcaption></figure>
+</div>
+<p><b>Disconnect</b> lets go of the trainer until you choose <b>Connect</b> again. <b>Forget trainer</b> clears it so you can pick another.</p>
+
+<h2 id="ready">The Ready screen</h2>
+<div class="side">
+  <figure><img src="../images/screens/ready.png" alt="Ready screen"><figcaption><b>Ready.</b> Old School at 40 lb per cable.</figcaption></figure>
+  <div>
+    <ul>
+      <li><b>Top:</b> battery, then the trainer connection.</li>
+      <li><b>Mode row:</b> the training mode (tap it to change) and its adjustment, <b>Per rep</b> or <b>Eccentric</b> (tap it to edit).</li>
+      <li><b>Big number:</b> the weight per cable, or the Echo level.</li>
+      <li><b>Under it:</b> what the dial is waiting for, such as <b>Move to start</b>.</li>
+      <li><b>Ticks around the rim:</b> one lights for every 10 lb. They use your LED colour.</li>
+      <li><b>Right-edge dots:</b> the Timer and Stopwatch pages above and below Home.</li>
+    </ul>
+  </div>
+</div>
+<div class="gallery">
+  <figure><img src="../images/screens/ready-shortcut-off.png" alt="Ready with mode shortcut off"><figcaption><b>Mode shortcut off.</b> A small <b>Per rep ›</b> sits below the weight instead. Change it in Training → Mode shortcut.</figcaption></figure>
+  <figure><img src="../images/screens/ready-echo.png" alt="Ready in Echo mode"><figcaption><b>Echo.</b> Shows the level (Hard to Epic) and the eccentric percentage.</figcaption></figure>
+  <figure><img src="../images/screens/ready-green-62.png" alt="Ready with green LED"><figcaption><b>LED colour.</b> The ring and the trainer's deck lights follow Settings → LED color.</figcaption></figure>
+</div>
+
+<h2 id="weight">Setting the weight</h2>
+<p>On Ready, turn the ring. Slow clicks move 1 lb (0.5 kg). Turn briskly and from the fourth quick click it jumps 5 lb (2.5 kg). Switch <b>Settings → Weight turning</b> to <b>Quick</b> for 5 and 10 lb steps. The range is 1 kg (2.2 lb) to 220 lb per cable. Units are in <b>Settings → Weight units</b>.</p>
+<p class="note">Give the dial two seconds after changing the weight before you switch it off, so it can save.</p>
+
+<h2 id="modes">Choosing a mode</h2>
+<p>Tap the mode name on Ready, turn to the mode you want and tap <b>Apply</b>. Hide modes you don't use in <b>Training → Training modes</b>.</p>
+<div class="gallery">
+  <figure><img src="../images/screens/picker-old-school.png" alt="Old School"><figcaption><b>Old School.</b> Classic constant weight.</figcaption></figure>
+  <figure><img src="../images/screens/picker-tut.png" alt="TUT"><figcaption><b>TUT.</b> Time under tension.</figcaption></figure>
+  <figure><img src="../images/screens/picker-tut-beast.png" alt="TUT Beast Mode"><figcaption><b>TUT Beast Mode.</b> The harder TUT.</figcaption></figure>
+  <figure><img src="../images/screens/picker-echo.png" alt="Echo"><figcaption><b>Echo.</b> Adaptive resistance that matches your effort.</figcaption></figure>
+  <figure><img src="../images/screens/picker-pump.png" alt="Pump"><figcaption><b>Pump.</b> High-rep pump work.</figcaption></figure>
+  <figure><img src="../images/screens/picker-eccentric.png" alt="Eccentric Only"><figcaption><b>Eccentric Only.</b> Load on the way down.</figcaption></figure>
+</div>
+<div class="side">
+  <figure><img src="../images/screens/per-rep.png" alt="Per rep editor"><figcaption><b>Per rep.</b> Add or remove up to 3 kg per cable each rep.</figcaption></figure>
+  <p>Old School, TUT, TUT Beast Mode and Pump can change the weight a little every rep. Tap <b>Per rep</b>, turn, and tap <b>Apply</b>. Each mode remembers its own value. Echo has <b>Eccentric</b> (100 to 130%) instead.</p>
+</div>
+
+<h2 id="first-set">Your first set</h2>
+<p class="note warn">On a brand-new dial, start with <b>Old School</b> at a light weight (1 kg to 10 lb per cable) with <b>Per rep Off</b>, using the regular handles. Until one Old School working rep has been counted and the set has stopped cleanly, the dial keeps the other modes at their light starting limits. After that check passes, everything unlocks and stays unlocked through updates.</p>
+
+<h2 id="starting">Starting a set</h2>
+<p>You don't press start. Hold the handles still, let the dial learn where they rest, then pick them up.</p>
+<div class="gallery">
+  <figure><img src="../images/screens/ready-learning.png" alt="Learning start height"><figcaption><b>Learning start height.</b> Keep the unloaded handles still for about a second.</figcaption></figure>
+  <figure><img src="../images/screens/ready.png" alt="Move to start"><figcaption><b>Move to start.</b> The dial knows the resting height. Pick up to begin.</figcaption></figure>
+  <figure><img src="../images/screens/ready-settle.png" alt="Movement detected, hold steady"><figcaption><b>Movement detected · hold steady.</b> Settle at your starting position. Resistance comes on after the countdown.</figcaption></figure>
+</div>
+<p>This works from the deck, with the handles held at your shoulders, or with a bar clipped in a rack. Every set starts with <b>three calibration reps</b> so the trainer learns your range.</p>
+<figure><img src="../images/screens/set-warmup-2.png" alt="Warmup 2 of 3"><figcaption><b>Warmup.</b> 2 of the 3 calibration reps done.</figcaption></figure>
+
+<h2 id="during">During a set</h2>
+<div class="gallery">
+  <figure><img src="../images/screens/set-working-4.png" alt="Working rep 4"><figcaption><b>Working reps.</b> The rim fills with your range of motion. The white tick marks where the trainer counts the top.</figcaption></figure>
+  <figure><img src="../images/screens/set-working-pending-5.png" alt="Rep 5 shown in grey"><figcaption><b>Grey number.</b> You reached the top of rep 5. It turns white when the trainer confirms it.</figcaption></figure>
+  <figure><img src="../images/screens/set-loading.png" alt="Loading"><figcaption><b>Live load.</b> Shows the weaker cable against your weight. Yellow while the trainer is still ramping up.</figcaption></figure>
+</div>
+<ul>
+  <li><b>Amber ring, "not counted: go higher":</b> you turned around before the trainer counted the rep.</li>
+  <li><b>Red ring:</b> your rep was 20% slower than your first full-weight rep. Two in a row ends the set when <b>Speed auto-end</b> is on.</li>
+  <li><b>Set lock:</b> once you pick up, knob turns and swipes are ignored so a bump can't change your weight.</li>
+</ul>
+
+<h2 id="stopping">Ending a set</h2>
+<ul>
+  <li><b>Put the handles back.</b> Return to where you started and let the load drop. After about 2.5 seconds the dial ends the set.</li>
+  <li><b>Tap End set</b> on the screen.</li>
+  <li><b>Double-tap anywhere</b> on the screen. It sends the stop and buzzes once.</li>
+  <li><b>Say "Stop set"</b> if Voice stop is on.</li>
+  <li><b>Stop at top</b> (Training) ends the set at the top of a chosen rep, so the weight lets go before you lower it.</li>
+</ul>
+<p class="note warn">Always check the resistance has released before you let go. If the screen says <b>Stop unconfirmed</b>, keep control of the handles and tap <b>Retry stop</b>.</p>
+
+<h2 id="summary">Set summary and rest</h2>
+<div class="side">
+  <figure><img src="../images/screens/summary.png" alt="Set summary"><figcaption><b>Summary.</b> Reps, range, left/right split, speed drop and rest countdown.</figcaption></figure>
+  <div>
+    <p>After a set, the summary shows your working reps and any short reps that didn't count, your average range, the left/right split, how much you slowed down and when the trainer reached full weight.</p>
+    <p>The rim counts down your rest. Turn the ring to add or remove 15 seconds. At zero, the rim pulses and the dial buzzes. Tap <b>Ready</b> to leave early. Set the time in <b>Training → Set summary</b>.</p>
+  </div>
+</div>
+
+<h2 id="clocks">Timer and stopwatch</h2>
+<div class="gallery">
+  <figure><img src="../images/screens/timer.png" alt="Timer"><figcaption><b>Timer (swipe up).</b> Turn to set the time, or tap a favourite. Hold a favourite to save the current time there.</figcaption></figure>
+  <figure><img src="../images/screens/timer-running.png" alt="Timer running"><figcaption><b>Running.</b> Pause, Stop, and Repeat at zero.</figcaption></figure>
+  <figure><img src="../images/screens/stopwatch.png" alt="Stopwatch"><figcaption><b>Stopwatch (swipe down).</b> Tap Lap for splits. Turn to scroll back through laps.</figcaption></figure>
+</div>
+<p>Show or hide either page in <b>Training → Timer &amp; stopwatch</b>. With <b>Clock voice</b> on, say "start timer", "pause timer", "lap time" and so on.</p>
+
+<h2 id="training">Training settings</h2>
+<p>Swipe right from Ready. Turn to scroll, tap a row to change it.</p>
+<div class="gallery">
+  <figure><img src="../images/screens/training.png" alt="Training list"><figcaption><b>Training.</b></figcaption></figure>
+  <figure><img src="../images/screens/editor-stop-at-top.png" alt="Stop at top editor"><figcaption><b>Stop at top.</b> End the set at the top of rep 8.</figcaption></figure>
+</div>
+<table>
+  <tr><th>Setting</th><th>What it does</th></tr>
+  <tr><td>Mode shortcut</td><td>Puts Per rep or Eccentric beside the mode name on Ready.</td></tr>
+  <tr><td>Rep beats</td><td>A short buzz for each working rep.</td></tr>
+  <tr><td>Rep counter</td><td>Beeps or a spoken count on a speaker or AirPods (needs the speaker chip).</td></tr>
+  <tr><td>Rep reminder</td><td>A cue when you reach a chosen rep.</td></tr>
+  <tr><td>Set summary</td><td>Off, or 0:15 to 10:00. Also your rest countdown.</td></tr>
+  <tr><td>Speed auto-end</td><td>Ends the set after two reps 20% slower.</td></tr>
+  <tr><td>Stall stop</td><td>Default lets the trainer handle stalls, or set 1 to 10 seconds.</td></tr>
+  <tr><td>Start countdown</td><td>Off, or 1 to 10 seconds after you pick up.</td></tr>
+  <tr><td>Stop at top</td><td>Off, or a rep number where the set ends at the top.</td></tr>
+  <tr><td>Timer &amp; stopwatch</td><td>Show or hide each clock page, and the timer favourites.</td></tr>
+  <tr><td>Training modes</td><td>Show or hide each mode in the picker.</td></tr>
+  <tr><td>TUT target cue</td><td>A cue when TUT reaches your target load.</td></tr>
+  <tr><td>Voice control</td><td>Voice start, Voice stop and Clock voice.</td></tr>
+</table>
+
+<h2 id="settings">Settings</h2>
+<p>Swipe left from Ready.</p>
+<div class="gallery">
+  <figure><img src="../images/screens/settings.png" alt="Settings list"><figcaption><b>Settings.</b></figcaption></figure>
+  <figure><img src="../images/screens/led-picker.png" alt="LED colour picker"><figcaption><b>LED color.</b> Turn to preview. Apply also sets the trainer's deck lights.</figcaption></figure>
+  <figure><img src="../images/screens/firmware-version.png" alt="Firmware version"><figcaption><b>Firmware version.</b> Shows the installed release.</figcaption></figure>
+</div>
+<table>
+  <tr><th>Setting</th><th>What it does</th></tr>
+  <tr><td>Bluetooth</td><td>Search, connect, auto-connect and forget a trainer.</td></tr>
+  <tr><td>Brightness</td><td>Screen brightness.</td></tr>
+  <tr><td>Fiendish Theme</td><td>Alternate mode names and Balor artwork (<a href="#fiendish">below</a>).</td></tr>
+  <tr><td>Landing screen</td><td>The 2-second Imp Dial animation at power-on.</td></tr>
+  <tr><td>Machine diagnostics</td><td>The last fault the trainer reported, and its temperatures.</td></tr>
+  <tr><td>Screen sleep</td><td>Turns the screen off on idle Ready after 30 s to 5 min.</td></tr>
+  <tr><td>Speaker, Speaker Bluetooth</td><td>Pair, volume and on/off for the speaker chip.</td></tr>
+  <tr><td>Vibration</td><td>Master switch for all buzzes. Test it here.</td></tr>
+  <tr><td>Weight ticks, Weight turning, Weight units</td><td>How the weight is shown and how fast it turns.</td></tr>
+</table>
+
+<h2 id="voice">Voice control</h2>
+<p>The dial has an offline English speech recogniser, so nothing is sent anywhere. Turn on each part in <b>Training → Voice control</b>:</p>
+<ul>
+  <li><b>Voice start:</b> hold the handles still at your start height, wait for <b>Say: Start</b>, then say <b>"Start set"</b>.</li>
+  <li><b>Voice stop:</b> say <b>"Stop set"</b> or <b>"End set"</b> during a set.</li>
+  <li><b>Clock voice:</b> two-word clock commands like <b>"start timer"</b>, <b>"lap time"</b> and <b>"reset stopwatch"</b>.</li>
+</ul>
+
+<h2 id="speaker">Rep counter on a speaker or AirPods</h2>
+<div class="side">
+  <figure><img src="../images/screens/speaker.png" alt="Speaker page"><figcaption><b>Speaker.</b> Status, volume, Pair and Disconnect.</figcaption></figure>
+  <div>
+    <p>The knob's second chip can send a beep or a spoken count (male or female voice) to a Bluetooth speaker or AirPods, on the beat at the top of each rep.</p>
+    <ol>
+      <li>Install the speaker chip from the <a href="../install/#speaker">installer page</a>, with the USB-C plug flipped.</li>
+      <li>On the dial: <b>Settings → Speaker → Pair</b>, then put the speaker or AirPods in pairing mode.</li>
+      <li>Choose <b>Training → Rep counter</b>: Beeps, Male voice or Female voice.</li>
+    </ol>
+    <p><b>Settings → Speaker Bluetooth</b> turns the speaker connection off without forgetting the pairing.</p>
+  </div>
+</div>
+
+<h2 id="fiendish">Fiendish Theme</h2>
+<p><b>Settings → Fiendish Theme</b> renames the modes and brings in the Balor artwork. It only changes names and pictures. The training is exactly the same.</p>
+<table>
+  <tr><th>Usual name</th><th>Fiendish name</th></tr>
+  <tr><td>Old School</td><td>Iron</td></tr>
+  <tr><td>TUT</td><td>Chained Up</td></tr>
+  <tr><td>TUT Beast Mode</td><td>Balor Mode</td></tr>
+  <tr><td>Echo</td><td>Sync</td></tr>
+  <tr><td>Eccentric Only</td><td>Descent</td></tr>
+  <tr><td>Pump</td><td>Fury</td></tr>
+</table>
+<div class="gallery">
+  <figure><img src="../images/screens/fiendish-picker-balor.png" alt="Balor Mode picker"><figcaption><b>Balor Mode picker.</b></figcaption></figure>
+  <figure><img src="../images/screens/fiendish-ready.png" alt="Ready in Balor Mode"><figcaption><b>Ready.</b> The Balor head takes your LED colour.</figcaption></figure>
+  <figure><img src="../images/screens/fiendish-set.png" alt="Balor Mode set"><figcaption><b>During a set.</b></figcaption></figure>
+</div>
+
+<h2 id="battery">Battery and charging</h2>
+<div class="gallery">
+  <figure><img src="../images/screens/charge-usb.png" alt="USB power indicator"><figcaption><b>USB.</b> Shown for 2 seconds on USB power…</figcaption></figure>
+  <figure><img src="../images/screens/charge-82.png" alt="Charging bolt with 82 percent"><figcaption><b>…then the bolt.</b> With the last reading from before you plugged in.</figcaption></figure>
+</div>
+<p>The knob can only tell that USB power is present, not whether the battery is full. The percentage is the last reading taken on battery.</p>
+
+<h2 id="trouble">If something goes wrong</h2>
+<details><summary>The dial never says "Move to start"</summary>
+<p>Rest both cables and tap the connection line at the top. It tells you what the dial is waiting for, such as the trainer connection or cable readings. Make sure no phone app is connected to the trainer.</p></details>
+<details><summary>"Stop unconfirmed" or the weight doesn't release</summary>
+<p>Keep control of the handles. Tap <b>Retry stop</b>. If the dial lost Bluetooth, it sends the stop again as soon as the same trainer reconnects, even after a restart.</p></details>
+<details><summary>"Previous stop pending"</summary>
+<p>The dial restarted during a set. Turn the trainer on and let it reconnect, and the dial finishes the stop.</p></details>
+<details><summary>The set stopped by itself</summary>
+<p>The summary shows <b>Set interrupted</b> with the reason, usually lost cable readings. On a Mac, the <code>Save Dial Report.command</code> helper in the firmware download saves a report you can share in a <a href="https://github.com/herovello/VT-Imp-Dial/issues">GitHub issue</a>.</p></details>
+<details><summary>Black screen after installing</summary>
+<p>Unplug and replug the dial. If it stays black, run the installer again and tick <b>Erase device</b>. That clears saved settings and the paired trainer.</p></details>
+<p>The <a href="https://github.com/herovello/VT-Imp-Dial/blob/main/docs/reference.md">full reference manual</a> covers every setting and the release notes for each build.</p>
+<p class="back-top"><a href="#">Back to top</a></p>
+</main>
+
+<footer class="site-footer"><div class="inner">
+  <nav>
+    <a href="../">Home</a><a href="../install/">Install</a><a href="./">Guide</a>
+    <a href="https://github.com/herovello/VT-Imp-Dial">GitHub</a>
+    <a href="https://ko-fi.com/herovello">Tip the dial</a>
+    <a href="https://ko-fi.com/phoenixredux">Tip Project Phoenix</a>
+  </nav>
+  <p>VT Imp Dial is a hobby project. It isn't affiliated with or endorsed by Vitruvian, Waveshare or Project Phoenix. The trainer can apply heavy resistance, so start light, and you use the dial at your own risk.</p>
+</div></footer>
+</body>
+</html>

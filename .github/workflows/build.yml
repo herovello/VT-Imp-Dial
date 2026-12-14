@@ -1,0 +1,147 @@
+# Builds the dial and speaker-chip firmware, publishes the website (guide and
+# web installer) to GitHub Pages, and attaches the firmware to a GitHub Release
+# when a version tag is pushed.
+#
+# To release: git tag V1.1 && git push origin V1.1
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["V*", "v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  ESP32_INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+  ESP32_CORE: esp32:esp32@3.2.0
+  DIAL_FQBN: esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=esp_sr_16
+  SPEAKER_FQBN: esp32:esp32:esp32:PartitionScheme=huge_app
+  # ESP32-A2DP, pinned to the same commit as speaker-chip/install-speaker-chip.sh
+  A2DP_COMMIT: 83ea80a3c8ea35d3da5707774ed9dc9fa5497482
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 core and libraries
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          arduino-cli core install "$ESP32_CORE" --additional-urls "$ESP32_INDEX"
+          arduino-cli lib install "NimBLE-Arduino@2.5.0" "GFX Library for Arduino@1.7.0"
+          git clone --quiet https://github.com/pschatzmann/ESP32-A2DP.git /tmp/ESP32-A2DP
+          git -C /tmp/ESP32-A2DP checkout --quiet "$A2DP_COMMIT"
+
+      - name: Version
+        id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then v="${GITHUB_REF_NAME}"
+          else v=$(grep -o 'firmware = "[^"]*"' firmware/vt-imp-dial/ready_bluetooth_ui.hpp | cut -d'"' -f2); fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Build the dial
+        run: |
+          mkdir -p /tmp/src && cp -r firmware/vt-imp-dial /tmp/src/vt-imp-dial
+          rm -rf /tmp/src/vt-imp-dial/speaker-chip /tmp/src/vt-imp-dial/sketch.yaml
+          arduino-cli compile --fqbn "$DIAL_FQBN" --build-path /tmp/dial /tmp/src/vt-imp-dial
+
+      - name: Build the speaker chip
+        run: |
+          arduino-cli compile --fqbn "$SPEAKER_FQBN" --library /tmp/ESP32-A2DP \
+            --build-path /tmp/speaker firmware/vt-imp-dial/speaker-chip/imp-audio
+
+      - name: Check flash offsets match the installer manifests
+        run: |
+          python3 - <<'EOF'
+          import json, struct, sys
+          def table(path):
+              data = open(path, "rb").read()
+              out = {}
+              for i in range(0, len(data), 32):
+                  magic, ptype, sub, off, size = struct.unpack_from("<HBBII", data, i)
+                  if magic != 0x50AA: break
+                  out[data[i+12:i+28].split(b"\0")[0].decode()] = (ptype, sub, off)
+              return out
+          ok = True
+          for name, path, manifest, app, extra in [
+              ("dial", "/tmp/dial/vt-imp-dial.ino.partitions.bin", "docs/install/manifest-dial.template.json", "vt-imp-dial.bin", "srmodels.bin"),
+              ("speaker", "/tmp/speaker/imp-audio.ino.partitions.bin", "docs/install/manifest-speaker.template.json", "imp-audio.bin", None)]:
+              parts = table(path)
+              print(name, parts)
+              offsets = {p["path"].split("/")[-1]: p["offset"] for p in json.load(open(manifest))["builds"][0]["parts"]}
+              first_app = min(off for t, s, off in parts.values() if t == 0)
+              if offsets[app] != first_app: ok = False; print(f"{name}: app at {first_app:#x}, manifest {offsets[app]:#x}")
+              if extra:
+                  model = [off for label, (t, s, off) in parts.items() if label == "model"]
+                  if not model or offsets[extra] != model[0]: ok = False; print(f"{name}: model partition {model}, manifest {offsets[extra]:#x}")
+          sys.exit(0 if ok else 1)
+          EOF
+
+      - name: Collect firmware and website
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          boot_app0=$(find ~/.arduino15/packages/esp32/hardware/esp32 -name boot_app0.bin | head -n1)
+          mkdir -p site release
+          cp -r docs/. site/
+          rm -f site/reference.md site/install/*.template.json
+          mkdir -p site/firmware/dial site/firmware/speaker
+          cp /tmp/dial/vt-imp-dial.ino.bootloader.bin site/firmware/dial/bootloader.bin
+          cp /tmp/dial/vt-imp-dial.ino.partitions.bin  site/firmware/dial/partitions.bin
+          cp /tmp/dial/vt-imp-dial.ino.bin             site/firmware/dial/vt-imp-dial.bin
+          cp /tmp/dial/srmodels.bin                    site/firmware/dial/srmodels.bin
+          cp "$boot_app0"                              site/firmware/dial/boot_app0.bin
+          cp /tmp/speaker/imp-audio.ino.bootloader.bin site/firmware/speaker/bootloader.bin
+          cp /tmp/speaker/imp-audio.ino.partitions.bin site/firmware/speaker/partitions.bin
+          cp /tmp/speaker/imp-audio.ino.bin            site/firmware/speaker/imp-audio.bin
+          cp "$boot_app0"                              site/firmware/speaker/boot_app0.bin
+          sed "s/__VERSION__/$v/" docs/install/manifest-dial.template.json    > site/install/manifest-dial.json
+          sed "s/__VERSION__/$v/" docs/install/manifest-speaker.template.json > site/install/manifest-speaker.json
+          # Release downloads: one zip per chip with every file and its address,
+          # plus the source folder with the Mac installer.
+          (cd site/firmware/dial && zip -q "$GITHUB_WORKSPACE/release/vt-imp-dial-$v-dial-firmware.zip" ./*.bin)
+          (cd site/firmware/speaker && zip -q "$GITHUB_WORKSPACE/release/vt-imp-dial-$v-speaker-chip-firmware.zip" ./*.bin)
+          (cd firmware && zip -qr "$GITHUB_WORKSPACE/release/vt-imp-dial-$v-source-and-mac-installer.zip" vt-imp-dial)
+          ls -la site/firmware/* release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ steps.version.outputs.version }}
+          path: release/
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: VT Imp Dial ${{ steps.version.outputs.version }}
+          body_path: docs/release-notes/${{ steps.version.outputs.version }}.md
+          files: release/*.zip
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  pages:
+    # GitHub Pages needs a public repository on a free account.
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
