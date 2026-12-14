@@ -37,13 +37,37 @@
   <img class="dial-art" src="images/imp-dial-startup.gif" alt="The Imp Dial start-up animation" width="360" height="360">
 </section>
 
-<div class="strip" aria-label="Screens">
-  <img src="images/screens/ready.png" alt="Ready screen">
-  <img src="images/anim/picker.gif" alt="Turning through the modes">
-  <img src="images/anim/set.gif" alt="A set from pickup to summary">
-  <img src="images/screens/summary.png" alt="Set summary">
-  <img src="images/screens/timer.png" alt="Timer">
-  <img src="images/screens/fiendish-picker-balor.png" alt="Balor Mode">
+<h2>See it in action</h2>
+<p class="muted">Every animation is drawn by the dial's own screen code. Circles and arrows show where to tap, swipe or turn.</p>
+<div class="sliders">
+  <section class="slider" aria-label="Working out">
+    <div class="slider-head"><h3>Working out</h3><button type="button" class="prev" aria-label="Previous">‹</button><button type="button" class="next" aria-label="Next">›</button></div>
+    <div class="slides">
+      <figure><img src="images/anim/set.gif" alt="A whole set" loading="lazy"><figcaption><b>A whole set.</b> Pick up, three warmups, working reps, then the summary.</figcaption></figure>
+      <figure><img src="images/anim/reps.gif" alt="Rep counts" loading="lazy"><figcaption><b>Rep counts.</b> Grey at the top, white when the trainer counts it.</figcaption></figure>
+      <figure><img src="images/anim/weight.gif" alt="Turning the weight" loading="lazy"><figcaption><b>Turning the weight.</b> Slow clicks go 1 lb, a brisk turn jumps 5 lb.</figcaption></figure>
+      <figure><img src="images/anim/mode-change.gif" alt="Changing mode" loading="lazy"><figcaption><b>Changing mode.</b> Tap the mode name, turn, tap Apply.</figcaption></figure>
+    </div>
+    <div class="dots"></div>
+  </section>
+  <section class="slider" aria-label="Settings and training">
+    <div class="slider-head"><h3>Settings and training</h3><button type="button" class="prev" aria-label="Previous">‹</button><button type="button" class="next" aria-label="Next">›</button></div>
+    <div class="slides">
+      <figure><img src="images/anim/navigate.gif" alt="Getting around" loading="lazy"><figcaption><b>Getting around.</b> Swipe up, down, left and right from Home.</figcaption></figure>
+      <figure><img src="images/anim/settings.gif" alt="Settings" loading="lazy"><figcaption><b>Settings.</b> Turn the ring to scroll through every setting.</figcaption></figure>
+      <figure><img src="images/anim/training.gif" alt="Training" loading="lazy"><figcaption><b>Training.</b> Every training option, one turn at a time.</figcaption></figure>
+      <figure><img src="images/anim/fiendish.gif" alt="Fiendish Theme" loading="lazy"><figcaption><b>Fiendish Theme.</b> Switch it on for Iron, Chained Up and Balor Mode.</figcaption></figure>
+    </div>
+    <div class="dots"></div>
+  </section>
+  <section class="slider" aria-label="Timer and stopwatch">
+    <div class="slider-head"><h3>Timer and stopwatch</h3><button type="button" class="prev" aria-label="Previous">‹</button><button type="button" class="next" aria-label="Next">›</button></div>
+    <div class="slides">
+      <figure><img src="images/anim/timer.gif" alt="Timer" loading="lazy"><figcaption><b>Timer.</b> The ring shrinks as time runs out, then Repeat.</figcaption></figure>
+      <figure><img src="images/anim/stopwatch.gif" alt="Stopwatch" loading="lazy"><figcaption><b>Stopwatch.</b> Start, then tap Lap for splits.</figcaption></figure>
+    </div>
+    <div class="dots"></div>
+  </section>
 </div>
 
 <div class="cards">
@@ -66,5 +90,6 @@
   </nav>
   <p>VT Imp Dial is a hobby project. It isn't affiliated with or endorsed by Vitruvian, Waveshare or Project Phoenix. The trainer can apply heavy resistance, so start light, and you use the dial at your own risk.</p>
 </div></footer>
+<script src="assets/slider.js"></script>
 </body>
 </html>

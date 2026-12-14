@@ -106,3 +106,20 @@ details summary { cursor: pointer; font-weight: 600; }
   .toc { columns: 1; }
   .site-header nav { gap: 12px; }
 }
+
+/* Animation sliders */
+.sliders { display: grid; gap: 28px; margin: 32px 0; }
+.slider { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 14px; min-width: 0; }
+.slider-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.slider-head h3 { margin: 0; flex: 1; }
+.slider-head button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 20px; cursor: pointer; }
+.slider-head button:hover { border-color: var(--accent); }
+.slider-head button:disabled { opacity: 0.35; cursor: default; }
+.slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; gap: 0; scrollbar-width: none; }
+.slides::-webkit-scrollbar { display: none; }
+.slides figure { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; margin: 0; padding: 4px 0; }
+.slides figure img { width: 320px; max-width: 80%; margin: 0 auto; }
+.dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 0; background: var(--line); cursor: pointer; }
+.dots button[aria-current="true"] { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .slides { scroll-behavior: auto; } }

@@ -270,6 +270,29 @@ static void moreAnimations() {
             at = st.to;
         }
     }
+    // Stopwatch: start, then laps.
+    {
+        Anim a("stopwatch");
+        Scene s = base(); s.page = ready_face::Page::Stopwatch; startClean(s);
+        a.frame(s, 900);
+        a.frame(s, 450, "tap:180:291");
+        s.ui.clock.state = ready_clocks::State::Running;
+        std::array<uint64_t, ready_clocks::visibleLaps> laps{};
+        unsigned lapCount = 0; uint64_t lastLapMs = 0;
+        for (int t = 0; t <= 12; ++t) {
+            s.ui.clock.seconds = t; s.ui.clock.progress = ready_clocks::ringSteps * t / 60;
+            const bool lap = t == 4 || t == 8 || t == 11;
+            a.frame(s, lap ? 550 : 800, lap ? "tap:244:291" : "");
+            if (lap) {
+                const uint64_t ms = uint64_t(t) * 1000 + 120;
+                for (int i = int(laps.size()) - 1; i > 0; --i) laps[i] = laps[i - 1];
+                laps[0] = ms - lastLapMs; lastLapMs = ms; ++lapCount;
+                s.ui.clock.topLap = lapCount; s.ui.clock.lapRowsMs = laps;
+                a.frame(s, 450);
+            }
+        }
+        a.frame(s, 1500);
+    }
     // Scrolling the Settings and Training lists.
     for (int g = 0; g < 2; ++g) {
         const bool training = g == 1;
