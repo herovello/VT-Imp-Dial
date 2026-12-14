@@ -40,6 +40,14 @@ def arrow(d, a, b, color, width=7, head=16):
         d.line([b, tip], fill=color, width=width)
 
 
+def _font():
+    from PIL import ImageFont
+    for f in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/Library/Fonts/Arial Bold.ttf"]:
+        if Path(f).exists():
+            return ImageFont.truetype(f, 16)
+    return ImageFont.load_default()
+
+
 def gesture(img, note):
     """Draw the finger or knob gesture for a frame (guide annotation only)."""
     if not note:
@@ -48,7 +56,14 @@ def gesture(img, note):
     d = ImageDraw.Draw(layer)
     c = img.size[0] / 2
     white = (255, 255, 255, 200)
-    if note.startswith("tap:"):
+    if note.startswith("hold:"):
+        _, x, y = note.split(":")
+        x, y = int(x) + pad, int(y) + pad
+        for rr, w in ((40, 4), (28, 5)):
+            d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=white, width=w)
+        d.ellipse((x - 12, y - 12, x + 12, y + 12), fill=(255, 255, 255, 170))
+        d.text((x - 62, y), "hold", fill=white, anchor="mm", font=_font())
+    elif note.startswith("tap:"):
         _, x, y = note.split(":")
         x, y = int(x) + pad, int(y) + pad
         d.ellipse((x - 26, y - 26, x + 26, y + 26), outline=white, width=5)

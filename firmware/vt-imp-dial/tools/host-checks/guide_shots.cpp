@@ -293,6 +293,24 @@ static void moreAnimations() {
         }
         a.frame(s, 1500);
     }
+    // Timer favourites: turn to a new time, hold a favourite to save it there.
+    {
+        Anim a("timer-favorite");
+        Scene s = base(); s.page = ready_face::Page::Timer;
+        auto& c = s.ui.clock;
+        c.duration = 90; c.seconds = 90; c.selectedPreset = 2; startClean(s);
+        a.frame(s, 1100);
+        const int times[] = {105, 120};
+        for (int t : times) { c.duration = t; c.seconds = t; c.selectedPreset = -1; a.frame(s, 550, "turn-cw"); }
+        a.frame(s, 800);
+        c.pressX = 110; c.pressY = 247; a.frame(s, 1200, "hold:110:231");
+        c.pressX = -1; c.presets[0] = 120; c.justSaved = 0; c.selectedPreset = 0; a.frame(s, 1300);
+        c.justSaved = -1; a.frame(s, 900);
+        a.frame(s, 450, "tap:180:231");
+        c.duration = 60; c.seconds = 60; c.selectedPreset = 1; a.frame(s, 1000);
+        a.frame(s, 450, "tap:110:231");
+        c.duration = 120; c.seconds = 120; c.selectedPreset = 0; a.frame(s, 1800);
+    }
     // Scrolling the Settings and Training lists.
     for (int g = 0; g < 2; ++g) {
         const bool training = g == 1;

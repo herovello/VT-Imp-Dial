@@ -21,7 +21,7 @@ Scroll sideways through each row. For bigger versions with Previous and Next but
 
 #### Timer and stopwatch
 
-<table><tr><td align="center"><img src="docs/images/anim/timer.gif" width="260" alt="Timer"><br><sub><b>Timer</b></sub></td><td align="center"><img src="docs/images/anim/stopwatch.gif" width="260" alt="Stopwatch"><br><sub><b>Stopwatch</b></sub></td></tr></table>
+<table><tr><td align="center"><img src="docs/images/anim/timer.gif" width="260" alt="Timer"><br><sub><b>Timer</b></sub></td><td align="center"><img src="docs/images/anim/timer-favorite.gif" width="260" alt="Changing a timer favourite"><br><sub><b>Changing a favourite</b></sub></td><td align="center"><img src="docs/images/anim/stopwatch.gif" width="260" alt="Stopwatch"><br><sub><b>Stopwatch</b></sub></td></tr></table>
 
 <sub>Every animation is drawn by the dial's own screen code. The circles and arrows show where to tap, swipe or turn.</sub>
 
@@ -46,6 +46,7 @@ The dial would not exist without Project Phoenix. Please consider supporting the
 | **Web installer** | [herovello.github.io/VT-Imp-Dial/install](https://herovello.github.io/VT-Imp-Dial/install/) | Plug the knob in with USB-C, click **Install** in Chrome or Edge. Installs the dial and, optionally, the speaker chip. |
 | **Illustrated guide** | [herovello.github.io/VT-Imp-Dial/guide](https://herovello.github.io/VT-Imp-Dial/guide/) | Every screen, how to start and stop sets, settings and troubleshooting. |
 | **Screen reference** | [What every part of every screen means](https://herovello.github.io/VT-Imp-Dial/guide/#screen-reference) | Numbered callouts for Ready, warmups, a working rep, the set summary, Timer and Stopwatch, plus every setting and its default. |
+| **Don't like something?** | [Turn it off](https://herovello.github.io/VT-Imp-Dial/guide/#turn-it-off) | Every extra that can be switched off or hidden, and where to find it. |
 | **Firmware files** | [Releases](https://github.com/herovello/VT-Imp-Dial/releases/latest) | Built firmware for both chips, and the source with a Mac command-line installer. |
 | **Full manual** | [docs/reference.md](docs/reference.md) | Every setting in detail and the notes for every test build. |
 
