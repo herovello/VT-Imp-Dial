@@ -48,7 +48,7 @@ A new knob needs the USB cable for its first install. Updates use the same web i
 | [Waveshare ESP32-S3 Knob, 1.8-inch round touch LCD](https://www.aliexpress.us/item/3256809125345675.html) | The dial. It has two chips: an ESP32-S3 that runs the dial and an ESP32 used for the optional speaker feature. |
 | Vitruvian Trainer+ | Connects over Bluetooth. Close the phone app first, because the trainer takes one connection at a time. |
 | USB-C **data** cable and a computer with Chrome or Edge | For installing. Charge-only cables won't work. |
-| Bluetooth speaker or AirPods (optional) | For the spoken rep counter. |
+| Bluetooth speaker (optional) | For spoken reps or beeps. AirPods and other Bluetooth headphones work too. |
 | Battery, magnets and a printed cup (optional) | To make it cordless and mount it. See [My next step](#my-next-step-a-magnetic-cordless-dial). |
 
 ---
@@ -79,7 +79,7 @@ A new knob needs the USB cable for its first install. Updates use the same web i
 - Timer and stopwatch pages, with favourites and laps.
 - Offline voice commands for starting and stopping sets and running the clocks.
 - Trainer LED colours, set from the dial.
-- Spoken rep counter (male or female voice) on a Bluetooth speaker or AirPods, using the knob's second chip.
+- Spoken reps (male or female voice) or beeps on a Bluetooth speaker, using the knob's second chip. AirPods work too.
 - Optional **Fiendish Theme** with Balor artwork and alternate mode names.
 - Machine diagnostics, screen sleep, vibration cues and a start-up animation.
 
@@ -101,7 +101,7 @@ The dial already shows its battery level, and shows a charging indicator on USB 
 
 See the [Releases page](https://github.com/herovello/VT-Imp-Dial/releases) for every release.
 
-- **V1** is the first public release: the Fiendish Theme with Balor artwork, a start-up animation, rep counts spoken on the beat, a Speaker Bluetooth switch and a USB charging indicator. [Release notes](docs/release-notes/V1.md)
+- **V1** is the first public release: the Fiendish Theme with Balor artwork, a start-up animation, spoken reps and beeps on the beat, a Speaker Bluetooth switch and a USB charging indicator. [Release notes](docs/release-notes/V1.md)
 
 ---
 

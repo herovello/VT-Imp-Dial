@@ -44,7 +44,7 @@
   <li><a href="#training">Training settings</a></li>
   <li><a href="#settings">Settings</a></li>
   <li><a href="#voice">Voice control</a></li>
-  <li><a href="#speaker">Rep counter on a speaker or AirPods</a></li>
+  <li><a href="#speaker">Spoken reps or beeps on a Bluetooth speaker</a></li>
   <li><a href="#fiendish">Fiendish Theme</a></li>
   <li><a href="#battery">Battery and charging</a></li>
   <li><a href="#trouble">If something goes wrong</a></li>
@@ -56,7 +56,7 @@
   <li><b>The dial:</b> a <a href="https://www.aliexpress.us/item/3256809125345675.html">Waveshare ESP32-S3 Knob, 1.8-inch round touch screen</a>. It has two chips inside: the main ESP32-S3 runs the dial, and a second ESP32 can run the optional speaker feature.</li>
   <li><b>A Vitruvian Trainer+.</b> The dial talks to it over Bluetooth. Close the phone app (Vitruvian or Phoenix) before you use the dial, because the trainer accepts one connection at a time.</li>
   <li><b>A USB-C data cable</b> and a computer with Chrome or Edge, for the first install. Some USB-C cables only charge. If your computer sees nothing, try another cable.</li>
-  <li><b>Optional:</b> a Bluetooth speaker or AirPods for the spoken rep counter, and a battery, magnets and a 3D-printed cup to mount the dial (see <a href="#magnetic-mount">below</a>).</li>
+  <li><b>Optional:</b> a Bluetooth speaker for spoken reps or beeps (AirPods work too), and a battery, magnets and a 3D-printed cup to mount the dial (see <a href="#magnetic-mount">below</a>).</li>
 </ul>
 
 <h2 id="install">Install</h2>
@@ -200,7 +200,7 @@
   <tr><th>Setting</th><th>What it does</th></tr>
   <tr><td>Mode shortcut</td><td>Puts Per rep or Eccentric beside the mode name on Ready.</td></tr>
   <tr><td>Rep beats</td><td>A short buzz for each working rep.</td></tr>
-  <tr><td>Rep counter</td><td>Beeps or a spoken count on a speaker or AirPods (needs the speaker chip).</td></tr>
+  <tr><td>Rep counter</td><td>Spoken reps or beeps on a Bluetooth speaker (needs the speaker chip).</td></tr>
   <tr><td>Rep reminder</td><td>A cue when you reach a chosen rep.</td></tr>
   <tr><td>Set summary</td><td>Off, or 0:15 to 10:00. Also your rest countdown.</td></tr>
   <tr><td>Speed auto-end</td><td>Ends the set after two reps 20% slower.</td></tr>
@@ -241,14 +241,14 @@
   <li><b>Clock voice:</b> two-word clock commands like <b>"start timer"</b>, <b>"lap time"</b> and <b>"reset stopwatch"</b>.</li>
 </ul>
 
-<h2 id="speaker">Rep counter on a speaker or AirPods</h2>
+<h2 id="speaker">Spoken reps or beeps on a Bluetooth speaker</h2>
 <div class="side">
   <figure><img src="../images/screens/speaker.png" alt="Speaker page"><figcaption><b>Speaker.</b> Status, volume, Pair and Disconnect.</figcaption></figure>
   <div>
-    <p>The knob's second chip can send a beep or a spoken count (male or female voice) to a Bluetooth speaker or AirPods, on the beat at the top of each rep.</p>
+    <p>The knob's second chip plays spoken reps (male or female voice) or beeps on a Bluetooth speaker, on the beat at the top of each rep. AirPods and other Bluetooth headphones work too.</p>
     <ol>
       <li>Install the speaker chip from the <a href="../install/#speaker">installer page</a>, with the USB-C plug flipped.</li>
-      <li>On the dial: <b>Settings → Speaker → Pair</b>, then put the speaker or AirPods in pairing mode.</li>
+      <li>On the dial: <b>Settings → Speaker → Pair</b>, then put the speaker in pairing mode.</li>
       <li>Choose <b>Training → Rep counter</b>: Beeps, Male voice or Female voice.</li>
     </ol>
     <p><b>Settings → Speaker Bluetooth</b> turns the speaker connection off without forgetting the pairing.</p>
