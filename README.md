@@ -7,6 +7,8 @@
 
 VT Imp Dial is free firmware that turns a Waveshare round touch-screen knob into a Bluetooth remote for the **Vitruvian Trainer+**. Set the weight, pick the mode, pick up the handles and lift. The dial counts your reps, shows your range of motion, ends the set when you put the handles back, and needs no phone.
 
+> **Safety:** every stop on the dial is a Bluetooth command to the trainer. Before your first loaded set, read the **[Emergency stop](https://herovello.github.io/VT-Imp-Dial/guide/#emergency-stop)** section. Voice commands are a convenience, not a safety system: two-word commands like "stop set" work best, and none work every time.
+
 ### See it in action
 
 Scroll sideways through each row. For bigger versions with Previous and Next buttons, see the [website](https://herovello.github.io/VT-Imp-Dial/).
@@ -46,6 +48,7 @@ The dial would not exist without Project Phoenix. Please consider supporting the
 | **Web installer** | [herovello.github.io/VT-Imp-Dial/install](https://herovello.github.io/VT-Imp-Dial/install/) | Plug the knob in with USB-C, click **Install** in Chrome or Edge. Installs the dial and, optionally, the speaker chip. |
 | **Illustrated guide** | [herovello.github.io/VT-Imp-Dial/guide](https://herovello.github.io/VT-Imp-Dial/guide/) | Every screen, how to start and stop sets, settings and troubleshooting. |
 | **Screen reference** | [What every part of every screen means](https://herovello.github.io/VT-Imp-Dial/guide/#screen-reference) | Numbered callouts for Ready, warmups, a working rep, the set summary, Timer and Stopwatch, plus every setting and its default. |
+| **Emergency stop** | [Every way to stop a set](https://herovello.github.io/VT-Imp-Dial/guide/#emergency-stop) | End set, double-tap, handles back, Stall stop and voice, how dependable each one is, and what to do if Bluetooth drops. |
 | **Every setting** | [Training](https://herovello.github.io/VT-Imp-Dial/guide/#training) · [Settings](https://herovello.github.io/VT-Imp-Dial/guide/#settings) · [Modes](https://herovello.github.io/VT-Imp-Dial/guide/#mode-options) | All 30 settings, each with where it is, its options, its default and what it does, plus every mode and its options. |
 | **Don't like something?** | [Turn it off](https://herovello.github.io/VT-Imp-Dial/guide/#turn-it-off) | Every extra that can be switched off or hidden, and where to find it. |
 | **Firmware files** | [Releases](https://github.com/herovello/VT-Imp-Dial/releases/latest) | Built firmware for both chips, and the source with a Mac command-line installer. |

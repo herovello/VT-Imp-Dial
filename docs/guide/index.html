@@ -25,6 +25,7 @@
 <h1>Get it, install it, lift with it.</h1>
 <p class="lede">Every picture on this page is the dial's real screen, drawn by the same code that runs on the knob.</p>
 
+<p class="note warn"><b>Safety first:</b> before your first loaded set, read <a href="#emergency-stop">Emergency stop</a>.</p>
 <nav class="toc" aria-label="Contents">
 <ol>
   <li><a href="#what-you-need">What you need</a></li>
@@ -39,6 +40,7 @@
   <li><a href="#starting">Starting a set</a></li>
   <li><a href="#during">During a set</a></li>
   <li><a href="#stopping">Ending a set</a></li>
+  <li><a href="#emergency-stop"><b>Emergency stop</b></a></li>
   <li><a href="#summary">Set summary and rest</a></li>
   <li><a href="#clocks">Timer and stopwatch</a></li>
   <li><a href="#training">Training settings (every one explained)</a></li>
@@ -188,6 +190,7 @@
 </ul>
 
 <h2 id="stopping">Ending a set</h2>
+<p>For every way to stop and how dependable each one is, see <a href="#emergency-stop">Emergency stop</a>.</p>
 <ul>
   <li><b>Put the handles back.</b> Return to where you started and let the load drop. After about 2.5 seconds the dial ends the set.</li>
   <li><b>Tap End set</b> on the screen.</li>
@@ -196,6 +199,30 @@
   <li><b>Stop at top</b> (Training) ends the set at the top of a chosen rep, so the weight lets go before you lower it.</li>
 </ul>
 <p class="note warn">Always check the resistance has released before you let go. If the screen says <b>Stop unconfirmed</b>, keep control of the handles and tap <b>Retry stop</b>.</p>
+
+<h2 id="emergency-stop">Emergency stop</h2>
+<p class="note warn"><b>Read this before your first loaded set.</b> Every stop on the dial is a Bluetooth command to the trainer. The dial asks the trainer to release, and the trainer does it. If the Bluetooth connection is lost, the dial can't stop the trainer. Always lift in a way you could finish safely without the dial, starting light.</p>
+<h3>Ways to stop a set, most dependable first</h3>
+<table>
+  <tr><th>How</th><th>What happens</th><th>Notes</th></tr>
+  <tr><td><b>Tap End set</b></td><td>Sends the stop straight away.</td><td>Always on screen during a set. The surest way to stop from the dial.</td></tr>
+  <tr><td><b>Double-tap anywhere</b> on the screen</td><td>Sends the same stop and buzzes once.</td><td>No need to aim for the button. Works even with the set lock on.</td></tr>
+  <tr><td><b>Put the handles back</b> where you started</td><td>When the load drops and stays still for about 2.5 seconds, the dial stops the set.</td><td>The normal way to finish a set. Not instant, so don't count on it in an emergency.</td></tr>
+  <tr><td><b>Stall stop</b> (Training)</td><td>Stops the set after you've stalled under load for 1 to 10 seconds.</td><td>Off by default (Default leaves stalls to the trainer). Useful as a backup if you can't reach the dial.</td></tr>
+  <tr><td><b>Say "Stop set"</b> or <b>"End set"</b></td><td>Sends the stop if the dial hears you.</td><td>Needs Voice stop on. Can miss words, especially when you're straining or it's noisy. Never your only plan. See <a href="#voice">Voice control</a>.</td></tr>
+  <tr><td><b>Speed auto-end</b> and <b>Stop at top</b></td><td>Stop the set automatically after slow reps or at a chosen rep.</td><td>Training aids, not safety stops.</td></tr>
+</table>
+<h3>After you stop</h3>
+<ul>
+  <li><b>Check the weight has actually released</b> before you let go of the handles. The dial shows the summary or Ready once the trainer says it got the stop, but feel for it too.</li>
+  <li><b>"Stop unconfirmed" or "Retry stop":</b> the trainer didn't confirm. Keep control of the handles and tap <b>Retry stop</b>.</li>
+</ul>
+<h3>If the dial or Bluetooth drops during a set</h3>
+<ul>
+  <li>If the dial stops getting cable readings, it sends a stop by itself and remembers that a set was left loaded.</li>
+  <li>If the dial restarts or loses the trainer mid-set, it shows <b>Previous stop pending</b> and sends the stop as soon as the same trainer reconnects.</li>
+  <li>While there's no connection, the dial can't control the trainer. Keep control of the handles and use the trainer's own safety behaviour, as described in <a href="https://knowledge.vitruvianform.com/support/unlocking-safety-the-intelligent-design-behind-trainer-deload-behaviors">Vitruvian's deload and safety guide</a>.</li>
+</ul>
 
 <h2 id="summary">Set summary and rest</h2>
 <div class="side">
@@ -266,6 +293,7 @@
 </div>
 
 <h2 id="voice">Voice control</h2>
+<p class="note warn"><b>Voice control is a convenience, not a safety system.</b> The dial's small offline recogniser hears <b>two-word commands</b> (like <b>"stop set"</b>, <b>"start set"</b>, <b>"start timer"</b>, <b>"lap time"</b>) much more reliably than single words (like "stop" or "lap"). Even then it can miss you, mishear you, or fail in a noisy room or mid-effort. Train as if voice commands won't always work. Keep a hand free for <b>End set</b> or a double-tap, and never lift a weight you couldn't handle if the dial didn't hear you.</p>
 <p>The dial has an offline English speech recogniser, so nothing is sent anywhere. Turn on each part in <b>Training → Voice control</b>:</p>
 <ul>
   <li><b>Voice start:</b> hold the handles still at your start height, wait for <b>Say: Start</b>, then say <b>"Start set"</b>.</li>
