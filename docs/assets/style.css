@@ -59,7 +59,7 @@ h3 { font-size: 1.15rem; margin: 32px 0 8px; scroll-margin-top: 80px; }
 /* Home */
 .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; padding: 24px 0; }
 .hero .dial-art { border-radius: 50%; box-shadow: 0 0 0 10px #24282c, 0 20px 60px rgba(54, 195, 230, 0.18); max-width: 380px; justify-self: center; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 32px 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 32px 0; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
 .card h3 { margin-top: 0; }
 .strip { display: flex; gap: 14px; overflow-x: auto; padding: 8px 0 16px; scroll-snap-type: x mandatory; }
