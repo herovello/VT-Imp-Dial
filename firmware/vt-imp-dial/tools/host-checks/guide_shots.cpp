@@ -93,6 +93,100 @@ static void menuShot(const std::string& name, ready_menu::Group group, ready_men
     shot(name, s);
 }
 
+
+// Animations: frames are drawn one after another without clearing, the way the
+// dial updates its screen, and saved as anim-<name>-NN.ppm with a matching
+// anim-<name>.txt listing how long each frame shows (ms).
+struct Anim {
+    std::string name; int n = 0; FILE* times;
+    explicit Anim(const std::string& n_) : name(n_) { times = std::fopen(("guide-out/anim-" + name + ".txt").c_str(), "w"); }
+    ~Anim() { std::fclose(times); }
+    void frame(const Scene& s, int ms) {
+        ready_face::draw(lcd, s.lb, s.status, s.page, s.color.name, s.color.any ? s.color.visible : nullptr,
+                         false, s.modes, s.feedback, s.reps, s.battery, s.ui);
+        char buf[16]; std::snprintf(buf, sizeof(buf), "-%02d", n++);
+        save("anim-" + name + buf);
+        std::fprintf(times, "%d\n", ms);
+    }
+};
+static void startClean(const Scene& s) {
+    ready_face::begin(lcd);
+    ready_face::lastModes = {};
+    ready_face::lastReps = {};
+    ready_face::draw(lcd, s.lb, s.status, s.page, s.color.name, s.color.any ? s.color.visible : nullptr,
+                     false, s.modes, s.feedback, s.reps, s.battery, s.ui);
+}
+
+static void animations() {
+    ready_modes::setFiendishTheme(false);
+    // A set: pickup, three warmups, working reps with the grey number at the top.
+    {
+        Anim a("set");
+        Scene s = base(); startClean(s);
+        s.reps.pickupPrompt = ready_reps::PickupPrompt::Move; a.frame(s, 1100);
+        s.reps.pickupPrompt = ready_reps::PickupPrompt::Settle; a.frame(s, 900);
+        s.reps.source = ready_reps::Source::Trainer; s.reps.phase = ready_reps::Phase::Active;
+        s.reps.warmupTarget = 3;
+        for (int w = 0; w <= 3; ++w) { s.reps.warmup = w; a.frame(s, w == 0 ? 700 : 650); }
+        const int load[] = {262, 331, 388, 400, 400, 400, 400, 400};
+        const int top[] = {900, 930, 960, 950, 940, 920, 900, 880};
+        for (int r = 1; r <= 8; ++r) {
+            s.reps.pendingRep = true;
+            s.reps.insight.romPermille = top[r - 1]; s.reps.insight.tickPermille = 900;
+            s.reps.load.currentTenthsLb = load[r - 1]; s.reps.load.currentTenthsKg = load[r - 1] * 10 / 22;
+            a.frame(s, 380);
+            s.reps.pendingRep = false; s.reps.working = r;
+            s.reps.insight.romPermille = 420;
+            s.ui.repFlash = true; a.frame(s, 260);
+            s.ui.repFlash = false; a.frame(s, 300);
+        }
+        Scene sum = base(); sum.page = ready_face::Page::Summary;
+        sum.ui.summaryTitle = "Old School · 40 lb"; sum.ui.workingReps = 8; sum.ui.summaryReps = "working reps";
+        sum.ui.summaryStats = "Range 95% · L 50 / R 50"; sum.ui.summarySpeed = "Speed \xE2\x88\x92" "9%";
+        sum.ui.summaryWeight = "Full weight by rep 4"; sum.ui.summaryDetail = "5 of 8 reached 40 lb / cable";
+        sum.ui.restTotalMs = 90000;
+        for (int t = 90; t >= 87; --t) { sum.ui.remainingSeconds = t; sum.ui.restRemainingMs = t * 1000; a.frame(sum, t == 87 ? 1800 : 1000); }
+    }
+    // Mode picker turning through the modes.
+    {
+        Anim a("picker");
+        Scene s = base(); s.page = ready_face::Page::ModePicker; startClean(s);
+        const int order[] = {ready_modes::kOldSchool, ready_modes::kTut, ready_modes::kTutBeast,
+                             ready_modes::kEcho, ready_modes::kPump, ready_modes::kEccentricOnly};
+        for (int id : order) { s.modes.cursor = id; a.frame(s, 800); }
+    }
+    // Fiendish Theme on: the switch, then the Balor Mode picker and Ready.
+    {
+        Anim a("fiendish");
+        Scene e = base(); e.color = led("Red"); e.page = ready_face::Page::SettingEditor;
+        e.ui.editorTitle = "Fiendish Theme"; e.ui.editorToggle = true;
+        e.ui.editorValue = "Off"; e.ui.editorOn = false; e.ui.editorHint = "Usual names · no Balor art";
+        startClean(e); a.frame(e, 1000);
+        e.ui.editorValue = "On"; e.ui.editorOn = true; e.ui.editorHint = "Iron · Chained Up · Balor Mode";
+        a.frame(e, 1000);
+        ready_modes::setFiendishTheme(true);
+        Scene p = base(ready_modes::kOldSchool); p.color = led("Red"); p.page = ready_face::Page::ModePicker;
+        startClean(p); a.frame(p, 700);
+        p.modes.cursor = ready_modes::kTut; a.frame(p, 700);
+        p.modes.cursor = ready_modes::kTutBeast; a.frame(p, 1800);
+        Scene r = base(ready_modes::kTutBeast); r.color = led("Red"); r.modes.setPerRepKg(2);
+        startClean(r); a.frame(r, 1800);
+        ready_modes::setFiendishTheme(false);
+    }
+    // Timer: the last seconds, then Repeat.
+    {
+        Anim a("timer");
+        Scene s = base(); s.page = ready_face::Page::Timer;
+        s.ui.clock.duration = 10; s.ui.clock.state = ready_clocks::State::Running; s.ui.clock.selectedPreset = -1;
+        s.ui.clock.seconds = 10; s.ui.clock.progress = ready_clocks::ringSteps; startClean(s);
+        for (int t = 10; t >= 0; --t) {
+            s.ui.clock.seconds = t; s.ui.clock.progress = ready_clocks::ringSteps * t / 10;
+            if (t == 0) s.ui.clock.state = ready_clocks::State::Finished;
+            a.frame(s, t == 0 ? 2000 : 1000);
+        }
+    }
+}
+
 int main() {
     if (std::system("mkdir -p guide-out") != 0) return 1;
     ready_modes::setFiendishTheme(false);
@@ -237,6 +331,7 @@ int main() {
             save(name, screen.fb);
         }
     }
+    animations();
     std::printf("guide screens written to guide-out/\n");
     return 0;
 }

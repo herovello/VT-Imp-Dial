@@ -8,11 +8,12 @@
 VT Imp Dial is free firmware that turns a Waveshare round touch-screen knob into a Bluetooth remote for the **Vitruvian Trainer+**. Set the weight, pick the mode, pick up the handles and lift. The dial counts your reps, shows your range of motion, ends the set when you put the handles back, and needs no phone.
 
 <p align="center">
-  <img src="docs/images/screens/ready.png" width="180" alt="Ready screen">
-  <img src="docs/images/screens/picker-echo.png" width="180" alt="Mode picker">
-  <img src="docs/images/screens/set-working-4.png" width="180" alt="Working reps">
-  <img src="docs/images/screens/summary.png" width="180" alt="Set summary">
+  <img src="docs/images/anim/set.gif" width="190" alt="A set from pickup to summary">
+  <img src="docs/images/anim/picker.gif" width="190" alt="Turning through the modes">
+  <img src="docs/images/anim/fiendish.gif" width="190" alt="Fiendish Theme and Balor Mode">
+  <img src="docs/images/anim/timer.gif" width="190" alt="Timer counting down">
 </p>
+<p align="center"><sub>Animations drawn by the dial's own screen code.</sub></p>
 
 ---
 

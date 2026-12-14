@@ -27,17 +27,32 @@ def round_frame(img):
     return out
 
 
+def gif(frames, durations, path):
+    """Round frames into a looping GIF with one shared palette."""
+    rounded = [round_frame(f) for f in frames]
+    bg = Image.new("RGB", rounded[0].size, (15, 17, 19))  # page background
+    flat = []
+    for r in rounded:
+        b = bg.copy(); b.paste(r, (0, 0), r); flat.append(b)
+    pal = flat[-1].quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in flat]
+    q[0].save(path, save_all=True, append_images=q[1:], duration=durations, loop=0, optimize=False)
+
+
+anims = {}
 landing = []
 for ppm in sorted(src.glob("*.ppm")):
     img = Image.open(ppm)
+    if ppm.stem.startswith("anim-"):
+        anims.setdefault(ppm.stem.rsplit("-", 1)[0], []).append(img.convert("RGB"))
+        continue
     if ppm.stem.startswith("landing-"):
         landing.append(img.convert("RGB"))
         continue
     round_frame(img).save(dst / f"{ppm.stem}.png")
 if landing:
-    frames = [round_frame(f).convert("RGB") for f in landing]
-    # 80 frames over about 2 s on the dial; hold the last frame.
-    frames[0].save(dst / "landing.gif", save_all=True, append_images=frames[1:],
-                   duration=[25] * (len(frames) - 1) + [1500], loop=0, disposal=2)
     round_frame(landing[-1]).save(dst / "landing.png")
+for name, frames in anims.items():
+    durations = [int(x) for x in (src / f"{name}.txt").read_text().split()]
+    gif(frames, durations, dst / f"{name[len('anim-'):]}.gif")
 print(f"wrote {len(list(dst.glob('*.png')))} images to {dst}")
