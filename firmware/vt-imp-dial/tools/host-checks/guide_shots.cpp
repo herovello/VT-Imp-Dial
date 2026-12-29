@@ -135,8 +135,7 @@ static void animations() {
             a.frame(s, 380);
             s.reps.pendingRep = false; s.reps.working = r;
             s.reps.insight.romPermille = 420;
-            s.ui.repFlash = true; a.frame(s, 260);
-            s.ui.repFlash = false; a.frame(s, 300);
+            a.frame(s, 560);
         }
         Scene sum = base(); sum.page = ready_face::Page::Summary;
         sum.ui.summaryTitle = "Old School · 40 lb"; sum.ui.workingReps = 8; sum.ui.summaryReps = "working reps";
@@ -238,8 +237,7 @@ static void moreAnimations() {
         for (int r = 1; r <= 10; ++r) {
             s.reps.pendingRep = true; s.reps.insight.romPermille = 940; a.frame(s, 420);
             s.reps.pendingRep = false; s.reps.working = r; s.reps.insight.romPermille = 380;
-            s.ui.repFlash = true; a.frame(s, 280);
-            s.ui.repFlash = false; a.frame(s, r == 10 ? 1600 : 380);
+            a.frame(s, r == 10 ? 1880 : 660);
         }
     }
     // Getting around: swipes from Home to each page and back.

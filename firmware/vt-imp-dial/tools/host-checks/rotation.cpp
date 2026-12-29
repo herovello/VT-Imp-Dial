@@ -196,7 +196,7 @@ int main(int argc, char** argv) {
             reps.insight.romPermille = 100 + i * 14; reps.insight.leftBar = i % 20; reps.insight.rightBar = (i * 7) % 20;
             reps.load.currentTenthsLb += 7;
             if (i % 20 == 0) ++reps.working;
-            ui.repFlash = i % 20 < 5;
+            ui.targetCue = i % 20 < 5;
             reps.pendingRep = i % 20 > 14; reps.insight.tickPermille = i < 30 ? 700 : 760; reps.insight.slowing = i > 50;
             const auto cost = draw();
             most = std::max(most, cost.first); sum += cost.first; time += cost.second; ++n;
@@ -208,6 +208,53 @@ int main(int argc, char** argv) {
         }
         CHECK(same, "partial set updates match a full redraw at tilt %d", tilt * 15);
         std::printf("tilt %3d: full %6ld px %5.0f us | set update avg %6ld px %5.0f us, most %6ld px\n", tilt * 15, full.first, full.second, sum / n, time / n, most);
+    }
+    ready_tilt::begin(0);
+
+    // V1.1: a counted rep changes the number and nothing on the ring, and the
+    // TUT target cue changes only its own line. Each frame must match a redraw.
+    for (int mode : {ready_modes::kOldSchool, ready_modes::kTut}) for (int tilt : {0, 1, -3}) {
+        ready_tilt::begin(tilt);
+        ready_modes::View modes; modes.restore(ready_modes::kModeFormat | ready_modes::kDefaultMask | (mode << 6));
+        modes.firstLoadCheck = false;
+        ready_reps::View reps; ready_face::Extras ui;
+        reps.source = ready_reps::Source::Trainer; reps.phase = ready_reps::Phase::Active;
+        reps.status = ready_reps::Status::Receiving; reps.warmupTarget = reps.warmup = 3; reps.working = 1;
+        reps.load.currentTenthsLb = 400; reps.load.currentTenthsKg = 181;
+        reps.insight.romPermille = 400; reps.insight.tickPermille = 900;
+        const uint32_t red[3] = {0x660000, 0x660000, 0x660000};
+        const auto draw = [&] {
+            ready_face::draw(lcd, 40, ReadyLinkStatus::Connected, ready_face::Page::Ready, "Red", red, false, modes, nullptr, reps, 4, ui);
+            return std::vector<uint16_t>(lcd.fb, lcd.fb + 360 * 360);
+        };
+        const auto fresh = [&] {
+            ready_face::begin(lcd); ready_face::lastModes = {}; ready_face::lastReps = {};
+            ready_tilt::markAll();
+            return draw();
+        };
+        const auto ringSame = [&](const std::vector<uint16_t>& a, const std::vector<uint16_t>& b) {
+            for (int i = 0; i < 360 * 360; ++i)
+                if (std::hypot(i % 360 - 179.5, i / 360 - 179.5) > 158 && onRoundGlass(i % 360, i / 360) && a[i] != b[i]) return false;
+            return true;
+        };
+        auto shown = fresh();
+        for (int rep = 2; rep <= 4; ++rep) {
+            const auto step = [&](const char* what) {
+                lcd.resetStats();
+                const auto next = draw();
+                const long sent = lcd.pixelsWritten;
+                CHECK(ringSame(shown, next), "%s leaves the ring alone (mode %d tilt %d)", what, mode, tilt * 15);
+                CHECK(next == fresh(), "%s matches a full redraw (mode %d tilt %d)", what, mode, tilt * 15);
+                CHECK(sent < 30000, "%s sends %ld pixels (mode %d tilt %d)", what, sent, mode, tilt * 15);
+                shown = next;
+            };
+            reps.pendingRep = true; step("the grey number");
+            if (mode == ready_modes::kTut) { ui.targetCue = true; step("the target cue"); }
+            reps.pendingRep = false; reps.working = rep; step("the counted rep");
+            if (mode == ready_modes::kTut) { ui.targetCue = false; step("the cue ending"); }
+        }
+        ui.repCue = true;
+        CHECK(!ringSame(shown, draw()), "the rep reminder still lights the ring");
     }
     ready_tilt::begin(0);
 

@@ -68,11 +68,7 @@ const char* completedInterruption = nullptr;
 ready_review::Overlay postSet;
 bool pendingFirstLoadCheck = false;
 bool repCueVisible = false;
-bool repFlashVisible = false;   // RC33: rim pulse on a confirmed working rep.
-uint32_t repFlashAt = 0;
-bool repFlashPending = false;
 bool speedBuzzed = false;  // RC34: one velocity-loss buzz per set.    // RC34: the flash starts one pass after the new rep number is drawn.
-constexpr uint32_t kRepFlashMs = 500;
 bool targetCueVisible = false;
 bool stallFlashVisible = false;
 bool clockReturnHeld = false;
@@ -599,7 +595,6 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
         ui.summaryDetail = completedInterruption ? completedInterruption : detail;
     }
     ui.repCue = repCueVisible;
-    ui.repFlash = repFlashVisible;
     ui.targetCue = targetCueVisible;
     ui.stallFlash = stallFlashVisible;
     ui.stallSeconds = reviewPrefs.stallSeconds;
@@ -1191,7 +1186,7 @@ void loop() {
     const char* previousHapticStatus = hapticTestStatus;
     const char* previousVoiceTest = voiceTestResult;
     const bool wasMicrophoneReady = microphoneReady;
-    const bool oldRepCue = repCueVisible, oldTargetCue = targetCueVisible, oldRepFlash = repFlashVisible;
+    const bool oldRepCue = repCueVisible, oldTargetCue = targetCueVisible;
     static bool lastRestPulse = false;
     const bool restPulseNow = onPostSetPage() && postSet.restPulse(ready_link::nowMs());
     const bool restPulseChanged = restPulseNow != lastRestPulse;
@@ -1436,12 +1431,8 @@ void loop() {
                                          reviewPrefs.repReminder, reviewPrefs.tutCue);
         if (cues.rep) { repCueVisible = true; repCueAt = now; }
         if (cues.target) { targetCueVisible = true; targetCueAt = now; }
-        // RC33: the rim pulses with each confirmed working rep (Rep beats rules:
-        // no warmups, one pulse for a batch).
-        // RC34: draw the new number alone first; the ring flash follows on the
-        // next pass so the rep frame stays as light as RC32's.
-        if (repFlashPending) { repFlashPending = false; repFlashVisible = true; repFlashAt = now; }
-        if (cues.workingAdvance) repFlashPending = true;
+        // V1.1: the ring no longer flashes on a counted rep; it hid the cable
+        // position and read as a second, later count. The number is the signal.
         // RC36 rep counter on the speaker: warm-ups beep, working reps beep or are spoken.
         if (reps.warmup > lastReps.warmup && reps.working == 0) ready_audio::warmupRep(reviewPrefs.repCounter);
         // RC37: count aloud at the top of the rep, when the grey number appears,
@@ -1476,12 +1467,10 @@ void loop() {
         }
         // The stop itself is sent by the Bluetooth worker (readyLinkSetEndOptions).
         if (now - repCueAt >= kCueDurationMs) repCueVisible = false;
-        if (repFlashVisible && now - repFlashAt >= kRepFlashMs) repFlashVisible = false;
         if (now - targetCueAt >= kCueDurationMs) targetCueVisible = false;
     } else {
         setCues = {};
         repCueVisible = targetCueVisible = false;
-        repFlashVisible = repFlashPending = false;
         speedBuzzed = false;
     }
     const bool repsChanged = reps.phase != lastReps.phase || reps.armed != lastReps.armed ||
@@ -1535,7 +1524,7 @@ void loop() {
                          previousVoiceTest != voiceTestResult || wasMicrophoneReady != microphoneReady ||
                          lastRemaining != remaining ||
                          oldRepCue != repCueVisible || oldTargetCue != targetCueVisible ||
-                         oldRepFlash != repFlashVisible || restPulseChanged ||
+                         restPulseChanged ||
                          wasFlashingStall != stallFlashVisible ||
                          oldModeSaveFailed != modeSaveFailed;
     // Only a quiet Home screen can sleep. Keep the BLE worker, pickup gate,

@@ -78,7 +78,6 @@ struct Extras {
     bool weightGauge = true;
     bool twoOverlays = false;
     bool repCue = false;
-    bool repFlash = false;           // RC33: a working rep was just confirmed.
     uint32_t restRemainingMs = 0, restTotalMs = 0;  // RC33: rest countdown on the Summary rim.
     bool restPulse = false;          // RC33: rest just finished.
     const char* summaryReps = nullptr;   // RC33: "working reps · +2 not counted (short)"
@@ -1395,7 +1394,7 @@ struct ExtraCache {
             updateText(5,ui.summaryWeight);
             dirty=dirty || working!=ui.workingReps || two!=ui.twoOverlays;
         } else if (page==Page::Ready) {
-            dirty=rep!=ui.repCue || target!=ui.targetCue || inspected!=ui.inspectConnection;
+            dirty=rep!=ui.repCue || inspected!=ui.inspectConnection;
             if (ui.inspectConnection) {updateText(0,ui.bluetoothTitle);updateText(1,ui.bluetoothTrainer);}
         }
         if (page == Page::Ready || clockPage(page) || page == Page::ClockVisibility)
@@ -1506,7 +1505,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         nextArc.lit = iv.romPermille > 0 ? std::min(fullRing, iv.romPermille * 600 / 1000) : 0;
         nextArc.tick = iv.tickPermille >= 0 ? std::min(fullRing - 1, iv.tickPermille * 600 / 1000) : -1;
         nextArc.litRgb = iv.slowing ? 0xff514du : iv.shortRep ? 0xf4a640u : 0u;  // RC34: failure red wins.
-        nextArc.flash = ui.repFlash || ui.repCue || ui.targetCue;
+        nextArc.flash = ui.repCue;  // Once a set. The TUT target cue can come on every rep.
     } else if (page == Page::Summary && ui.restTotalMs) {
         nextArc.on = true;
         nextArc.lit = int(uint64_t(ui.restRemainingMs) * fullRing / ui.restTotalMs);
@@ -1562,6 +1561,9 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                                !modes.showComplications && modeOption(modes) != Action::None;
     static ExtraCache cache;
     const bool timerChanged = page == Page::Summary && ui.remainingSeconds != cache.seconds;
+    // V1.1: the TUT target cue changes only its line, so a rep number never waits for a full redraw.
+    const bool targetCueChanged = sameActiveSet && ui.targetCue != cache.target;
+    if (targetCueChanged && !loadVisible) changed = true;
     if (cache.update(page, ui)) changed = true;
     if ((page == Page::Training || page == Page::Ready) && modes.showComplications != lastModes.showComplications) changed = true;
     if (page == Page::Settings && quickSteps != lastQuickSteps) changed = true;
@@ -1588,7 +1590,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     if (reps.stallStopped != lastReps.stallStopped || stallRim != flash) changed = true;
     const bool weakChanged = page == Page::Ready && reps.weakSignal != lastReps.weakSignal;
     stallRim = flash;
-    cueRim = page==Page::Ready && reps.phase==ready_reps::Phase::Active && (ui.repCue || ui.targetCue);
+    cueRim = page==Page::Ready && reps.phase==ready_reps::Phase::Active && ui.repCue;
     rim = nextRim;
     if (colors) {
         for (int i = 0; i < 3; ++i) {
@@ -1658,7 +1660,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     // Moving from calibration to the load readout changes only the center of Home.
     const bool repLayoutOnly = repLayout && !changed && !statusChanged && !feedbackChanged && !batteryChanged;
     if (repLayout) changed = true;
-    if (!customTurned && !arcChanged && !barsChanged && !clockTicks && !changed && !statusChanged && !targetChanged && !feedbackChanged && !draftChanged && !timerChanged &&
+    if (!targetCueChanged && !customTurned && !arcChanged && !barsChanged && !clockTicks && !changed && !statusChanged && !targetChanged && !feedbackChanged && !draftChanged && !timerChanged &&
         !repsChanged && !batteryChanged && !loadChanged && !weakChanged) return;
 
     const bool fromClock = lastPage == int(Page::Timer) || lastPage == int(Page::Stopwatch);
@@ -2052,7 +2054,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         count+=centeredText(layers+count,time,180,102,200,true,seconds ? secondary : ink);
         if (!changed) paint(display,80,92,200,20,layers+first,count-first,false);
     }
-    if ((changed || firstWorkingCredit) && page==Page::Ready && reps.phase==ready_reps::Phase::Active &&
+    if ((changed || firstWorkingCredit || targetCueChanged) && page==Page::Ready && reps.phase==ready_reps::Phase::Active &&
         !ui.repCue && !ui.targetCue) {
         const int first = count;
         if (loadVisible && !reps.working)
@@ -2067,14 +2069,16 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                                   ready_rep_art::pixels,180,loadVisible ? 203 : 224,secondary);
         if (!changed) paint(display,55,203,250,20,layers+first,count-first,true);
     }
-    if (changed && page==Page::Ready && reps.phase==ready_reps::Phase::Active && (ui.repCue || ui.targetCue)) {
+    if ((changed || targetCueChanged) && page==Page::Ready && reps.phase==ready_reps::Phase::Active && (ui.repCue || ui.targetCue)) {
+        const int first = count;
         static const Palette accent(0x98e4cf);
         const bool startReference = modes.perRepKg() != 0;
         const char* cue = "Rep reminder";
         if (ui.targetCue)
             cue = ui.repCue ? (startReference ? "Rep reminder · Start hit" : "Rep reminder · At target") :
                               (startReference ? "Starting weight reached" : "Target reached");
-        count+=centeredText(layers+count,cue,180,loadVisible ? 215 : 229,250,true,accent);
+        count+=centeredText(layers+count,cue,180,loadVisible ? 213 : 229,250,true,accent);
+        if (!changed) paint(display,55,203,250,20,layers+first,count-first,true);
     }
     if (!balorFace && (changed || feedbackChanged)) {
         const int feedbackTop = compactOption ? 325 : (((page == Page::Ready && !counting) || isMenuPage(page)) ? 286 : 308);

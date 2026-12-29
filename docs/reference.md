@@ -7,10 +7,13 @@ This is the full manual for the dial firmware, with the release notes for every 
 V1.1 renames three Fiendish Theme modes, adds a Screen rotation setting, replaces the battery percentage with bars, and fixes a cut-off label and a flash at power-on. Settings saved by V1 carry over, and the speaker chip does not need updating.
 
 1. **New Fiendish Theme names.** With **Settings → Fiendish Theme** on, Old School is now **Ironforged** (was Iron), TUT is **Chainbound** (was Chained Up) and Echo is **Retribution** (was Sync). Balor Mode, Descent and Fury keep their names, and so do the usual names with the theme off. Only the names change: your selected mode, saved settings and training are the same.
-2. **Screen rotation.** **Settings → Screen rotation** (Normal, Turned right, Upside down, Turned left) turns the picture so you can mount the dial with the cable pointing any way. Turn the ring until it reads upright, then tap **Apply**. Taps and swipes turn with the picture, and the ring keeps its direction.
+2. **Screen rotation.** **Settings → Screen rotation** (0 to 345 degrees, in 15 degree steps) turns the picture so you can mount the dial with the cable pointing any way. Turn the ring until it reads upright, then tap **Apply**. Taps and swipes turn with the picture, and the ring keeps its direction.
 3. **Echo shortcut.** The **Eccentric** label in the mode shortcut now shows in full instead of losing its last letter.
 4. **New battery picture.** The battery shows one to four slanted bars instead of a percentage: four at about 80% and up, three from 55%, two from 30%, one yellow bar from 10%, and a red outline below that. A percentage worked out from voltage looked more exact than it was, and could stop at 89% on a full battery. On USB power the battery shows **USB** and a yellow bolt the whole time it is plugged in, because the dial cannot read the battery over USB or tell charging from full. Unplug it to see the bars.
 5. **No flash at power-on.** The backlight now stays off until the first picture is ready, then comes up with the landing animation. Before, it came on as soon as the screen was cleared, which could flash what the panel held at power-on.
+6. **New LED colors.** **Settings → LED color** adds **RGB**, which steps the trainer's lights through seven colors while no set is running, like Phoenix's hidden Disco Mode. With Fiendish Theme on, RGB is called **Tiamat**. **Blue** is now a deep navy shade.
+7. **Your own LED color.** **Custom**, at the end of the LED color list, makes a color on the dial. Choose **Steady** for one color or **Rotating** for three that the trainer steps through, turn around the rainbow ring to pick each color, then pick its shade.
+8. **Clearer rep counts.** The ring no longer lights up all the way round for half a second when a rep counts. It keeps following your cables, and the number is the signal. The TUT target cue also leaves the ring alone; it shows its message and buzzes. Your **Rep reminder** still lights the ring once.
 
 ### First check for V1.1
 
@@ -19,6 +22,7 @@ V1.1 renames three Fiendish Theme modes, adds a Screen rotation setting, replace
 3. Try each **Settings → Screen rotation** setting: the picture fills the screen, and **Back** and **Apply** respond where they are drawn.
 4. Check the battery shows bars when unplugged, and **USB** with a bolt when plugged in.
 5. Turn the dial off and on: the screen stays dark, then the landing animation fades in without a flash.
+6. Do a light set: the number counts each rep and the ring only follows your cables.
 
 <details><summary>What changed in V1</summary>
 
@@ -363,7 +367,7 @@ Clockwise selects the next higher mark. Counterclockwise selects the next lower 
 
 The stall timer starts once filtered movement qualifies or the trainer reports a qualifying deload on a non-Echo working set. The elapsed time from first slowing down can therefore exceed the selected duration. The knob polls the trainer and requires a fresh change in the deload flag. A flag left over from a prior set or a normal Echo deload alone does not start the timer. Reracking still has its own roughly 2.5-second timer.
 
-Per rep is a trainer-controlled adjustment in kilograms. The TUT target cue and Summary keep comparing measured load with the starting weight you selected. Actual resistance depends on the mode and movement. The flash appears on the knob. The deck keeps its saved LED scheme. [Vitruvian progression and regression](https://knowledge.vitruvianform.com/support/the-training-modes-explained) · [Phoenix packet factory](https://github.com/9thLevelSoftware/Project-Phoenix-MP/blob/86dff642/shared/src/commonMain/kotlin/com/devil/phoenixproject/util/BlePacketFactory.kt) · [Phoenix stall handling](https://github.com/9thLevelSoftware/Project-Phoenix-MP/pull/654)
+Per rep is a trainer-controlled adjustment in kilograms. The TUT target cue and Summary keep comparing measured load with the starting weight you selected. Actual resistance depends on the mode and movement. The cue appears on the knob. The deck keeps its saved LED scheme. [Vitruvian progression and regression](https://knowledge.vitruvianform.com/support/the-training-modes-explained) · [Phoenix packet factory](https://github.com/9thLevelSoftware/Project-Phoenix-MP/blob/86dff642/shared/src/commonMain/kotlin/com/devil/phoenixproject/util/BlePacketFactory.kt) · [Phoenix stall handling](https://github.com/9thLevelSoftware/Project-Phoenix-MP/pull/654)
 
 ### Saved settings and set timing
 
