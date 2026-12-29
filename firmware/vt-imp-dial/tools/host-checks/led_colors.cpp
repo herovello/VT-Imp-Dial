@@ -18,9 +18,11 @@ int main() {
     // Saved choices from earlier versions must still be found.
     for (const char* name : {"Blue", "Green", "Teal", "Yellow", "Pink", "Red", "Purple", "None"})
         CHECK(find(name), name);
-    const Scheme *rgb = find("RGB"), *eagle = find("American Eagle"), *navy = find("Navy");
-    CHECK(rgb && eagle && navy, "new colours exist");
-    if (!rgb || !eagle || !navy) return 1;
+    const Scheme *rgb = find("RGB"), *blue = find("Blue");
+    CHECK(rgb && blue, "RGB and Blue exist");
+    if (!rgb || !blue) return 1;
+    CHECK(!find("Navy") && !find("American Eagle"), "the two test colours are gone");
+    CHECK(blue->rgb[0] == 0x0010a0u && blue->rgb[1] == 0x0018c0u && blue->rgb[2] == 0x0010a0u, "Blue is the navy shade");
     CHECK(!std::strcmp(displayName(*rgb, false), "RGB"), "RGB with the theme off");
     CHECK(!std::strcmp(displayName(*rgb, true), "Tiamat"), "Tiamat with the theme on");
     for (const auto& s : schemes) if (&s != rgb) {

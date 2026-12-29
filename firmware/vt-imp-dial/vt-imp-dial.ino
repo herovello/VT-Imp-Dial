@@ -15,6 +15,7 @@
 #include "rotary.hpp"
 #include "touch_retry.hpp"
 #include "ready_led_colors.hpp"
+#include "ready_custom_color.hpp"
 #include "landing.hpp"
 
 constexpr uint32_t kSaveDelayMs = 1200;
@@ -31,8 +32,10 @@ int savedTargetCode = 0;
 ready_dial_input::Response dialResponse;
 ready_sleep::IdleTimer screenIdle;
 uint32_t lastInputMs = 0;
-constexpr int kSchemeCount = led_presets::count;
-static_assert(kSchemeCount > 0, "Phoenix LED palette is empty");
+constexpr int kSchemeCount = custom_color::choices;  // The fixed colors, then Custom.
+custom_color::Choice customColor;
+custom_color::Editor customEditor;
+uint32_t customPlayAt = 0;
 int selectedScheme = -1;
 int previewScheme = 0;
 ready_face::Page page = ready_face::Page::Ready;
@@ -302,8 +305,51 @@ void publishWorkoutSelection() {
 }
 
 void queueSelectedLed() {
-    const auto& scheme = led_presets::schemes[selectedScheme];
+    const auto scheme = custom_color::schemeAt(selectedScheme, customColor);
     readyLinkSetLed(scheme.rgb, scheme.brightness, scheme.cycle);
+}
+
+void saveLedChoice(int index) {
+    const auto scheme = custom_color::schemeAt(index, customColor);
+    saveFailed = !storageReady || settings.putString("led-scheme", scheme.name) == 0;
+}
+
+// Saves a finished custom color and selects it. If it cannot be stored, the
+// chooser stays open and says so.
+void finishCustomColor() {
+    auto choice = customEditor.draft;
+    choice.set = true;
+    saveFailed = !storageReady || settings.putUInt(custom_color::storageKey, choice.packed()) != sizeof(uint32_t);
+    if (saveFailed) return;
+    customColor = choice;
+    selectedScheme = custom_color::listIndex;
+    saveLedChoice(selectedScheme);
+    queueSelectedLed();
+    page = menuPage();
+}
+
+void restoreLedChoice() {
+    customColor = custom_color::Choice::restore(settings.getUInt(custom_color::storageKey, 0));
+    auto name = settings.getString("led-scheme", "");
+    // V1.1-colors had two more. Navy is Blue now; American Eagle becomes a
+    // rotating Custom color unless one is already saved.
+    if (name == "Navy") {
+        name = "Blue";
+        settings.putString("led-scheme", "Blue");
+    } else if (name == "American Eagle") {
+        if (!customColor.set) customColor = custom_color::eagle();
+        if (settings.putUInt(custom_color::storageKey, customColor.packed()) == sizeof(uint32_t))
+            settings.putString("led-scheme", custom_color::name);
+        name = custom_color::name;
+    }
+    for (int i = 0; i < kSchemeCount; ++i) {
+        if (i == custom_color::listIndex && !customColor.set) continue;
+        if (name == custom_color::schemeAt(i, customColor).name) {
+            selectedScheme = i;
+            queueSelectedLed();
+            break;
+        }
+    }
 }
 
 const char* bluetoothReadiness(const ready_pairing::View& state, ReadyLinkStatus status) {
@@ -333,6 +379,12 @@ void setScreenRotation(int turns) {
     touch_retry::setRotation(turns);
 }
 
+// What the drawing and the touch areas need to know about the custom color.
+void addCustomColor(ready_face::Extras& ui) {
+    if (page == ready_face::Page::CustomColor) ui.customEditor = &customEditor;
+    if (page == ready_face::Page::LedPicker && previewScheme == custom_color::listIndex) ui.customEntry = &customColor;
+}
+
 void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_reps::View& reps) {
     if (!panelReady) return;
     const int index = page == ready_face::Page::LedPicker ? previewScheme : selectedScheme;
@@ -340,9 +392,10 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
     const uint32_t* colors = nullptr;
     uint32_t visible[3]{};
     if (index >= 0) {
-        const auto& scheme = led_presets::schemes[index];
+        const auto scheme = custom_color::schemeAt(index, customColor);
         name = led_presets::displayName(scheme, reviewPrefs.fiendish);
-        if (led_presets::screenColors(scheme, visible)) colors = visible;
+        const bool empty = index == custom_color::listIndex && !customColor.set;
+        if (!empty && led_presets::screenColors(scheme, visible)) colors = visible;
     }
     const char* feedback = nullptr;
     if (saveFailed || modeSaveFailed) feedback = "Not saved";
@@ -350,6 +403,7 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
     else if (ledStatus == ReadyLedStatus::Pending) feedback = "Waiting for trainer";
     ready_face::Extras ui;
     ui.metric = reviewPrefs.metric;
+    addCustomColor(ui);
     if (page == ready_face::Page::MachineDiagnostics)
     {
         ui.fault = readyLinkLastFault(displayedFaultRevision);
@@ -591,6 +645,12 @@ void handleLockedTap(int x, int y, ReadyLinkStatus status, const ready_reps::Vie
     if (action == ready_face::Action::Back || action == ready_face::Action::RetryStop) handleTap(x, y, status);
 }
 
+void customColorBack() {
+    saveFailed = false;
+    if (customEditor.back()) page = ready_face::Page::LedPicker;
+    customPlayAt = millis();
+}
+
 void handleTap(int x, int y, ReadyLinkStatus) {
     const auto reps = readyLinkReps();
     if (page == ready_face::Page::Ready &&
@@ -600,6 +660,7 @@ void handleTap(int x, int y, ReadyLinkStatus) {
     ready_face::Extras hit;
     hit.editorToggle = page == ready_face::Page::SettingEditor && menu.hasSwitch();
     hit.hapticEditor = page == ready_face::Page::SettingEditor && menu.hasHapticPreview();
+    addCustomColor(hit);
     auto action = ready_face::actionAt(x, y, page, modeView, reps, hit);
     if (isClockPage() && action==ready_face::Action::None) { clockTouch(x,y,false); return; }
     if (action == ready_face::Action::SelectSetting) {
@@ -718,6 +779,15 @@ void handleTap(int x, int y, ReadyLinkStatus) {
             previewScheme = selectedScheme >= 0 ? selectedScheme : 0;
             page = ready_face::Page::LedPicker;
             break;
+        case ready_face::Action::OpenCustom:
+            customEditor.begin(customColor);
+            page = ready_face::Page::CustomColor;
+            break;
+        case ready_face::Action::CustomSteady: customEditor.turn(-1); break;
+        case ready_face::Action::CustomRotating: customEditor.turn(1); break;
+        case ready_face::Action::CustomFirst: customEditor.change(0); break;
+        case ready_face::Action::CustomSecond: customEditor.change(1); break;
+        case ready_face::Action::CustomThird: customEditor.change(2); break;
         case ready_face::Action::OpenPerRep:
             editorOrigin = page;
             modeView.draft = modeView.perRepKg();
@@ -741,6 +811,7 @@ void handleTap(int x, int y, ReadyLinkStatus) {
                 if (storageReady) settings.putInt("speaker-volume", reviewPrefs.speakerVolume);
                 page = menuPage();
             }
+            else if (page == ready_face::Page::CustomColor) customColorBack();
             else if (isMenuDetail(page))
                 page = menuPage();
             else
@@ -816,9 +887,18 @@ void handleTap(int x, int y, ReadyLinkStatus) {
                 page = ready_face::Page::Ready;
                 break;
             }
+            if (page == ready_face::Page::CustomColor) {
+                if (customEditor.next()) finishCustomColor();
+                customPlayAt = millis();
+                break;
+            }
+            if (previewScheme == custom_color::listIndex && !customColor.set) {
+                customEditor.begin(customColor);
+                page = ready_face::Page::CustomColor;
+                break;
+            }
             selectedScheme = previewScheme;
-            saveFailed = !storageReady ||
-                         settings.putString("led-scheme", led_presets::schemes[selectedScheme].name) == 0;
+            saveLedChoice(selectedScheme);
             queueSelectedLed();
             page = menuPage();
             break;
@@ -862,6 +942,8 @@ void handleSwipe(touch_retry::Kind kind) {
         clockDirty=true;
     } else if (page == ready_face::Page::ClockVisibility && (kind == Kind::Up || kind == Kind::Down)) {
         menu.clockCursor = (menu.clockCursor + (kind == Kind::Up ? 1 : 2)) % 3;
+    } else if (page == ready_face::Page::CustomColor) {
+        if (kind == Kind::Right) customColorBack();
     } else if (isMenuDetail(page) && kind == Kind::Right) {
         page = menuPage();
     } else if (page == ready_face::Page::Bluetooth) {
@@ -972,14 +1054,7 @@ void setup() {
         savedModes = modeView.packed();
         modeView.restoreOptions(settings.getInt("set-options", savedOptions));
         savedOptions = modeView.optionsPacked();
-        const auto name = settings.getString("led-scheme", "");
-        for (int i = 0; i < kSchemeCount; ++i) {
-            if (name == led_presets::schemes[i].name) {
-                selectedScheme = i;
-                queueSelectedLed();
-                break;
-            }
-        }
+        restoreLedChoice();
     }
     panelReady = ready_panel::begin(reviewPrefs.brightness, reviewPrefs.rotation);
     touch_retry::setRotation(reviewPrefs.rotation);
@@ -1101,6 +1176,7 @@ void loop() {
     const int oldDraft = modeView.draft;
     const int oldModeCursor = modeView.cursor;
     const int oldPreview = previewScheme;
+    const auto oldCustom = customEditor;
     const auto oldMenuItem = menu.focus;
     const int oldMenuDraft = menu.draft;
     const int oldClockCursor = menu.clockCursor;
@@ -1141,6 +1217,12 @@ void loop() {
             else if (toolClocksState.scrollLaps(direction)) clockDirty=true;
             continue;
         }
+        // Every click counts while turning around a color ring.
+        if (page == ready_face::Page::CustomColor && (customEditor.step == custom_color::Step::Color ||
+                                                      customEditor.step == custom_color::Step::Shade)) {
+            customEditor.turn(direction);
+            continue;
+        }
         const bool selector = page != ready_face::Page::Ready || modeView.selected == ready_modes::kEcho;
         if (selector && !dialResponse.acceptSelection(direction, stamp, millis())) continue;
         if (page == ready_face::Page::Bluetooth) {
@@ -1165,6 +1247,10 @@ void loop() {
                 modeView.draft = constrain(modeView.draft + direction, -3, 3);
             else
                 modeView.draft = constrain(modeView.draft + 10 * direction, 100, 130);
+            continue;
+        }
+        if (page == ready_face::Page::CustomColor) {
+            customEditor.turn(direction);
             continue;
         }
         if (page == ready_face::Page::LedPicker) {
@@ -1412,6 +1498,11 @@ void loop() {
         const bool turning = page == ready_face::Page::SettingEditor && menu.focus == ready_menu::Item::Rotation;
         setScreenRotation(turning ? menu.draft : reviewPrefs.rotation);
     }
+    if (page == ready_face::Page::CustomColor && customEditor.step == custom_color::Step::Preview &&
+        millis() - customPlayAt >= custom_color::playMs) {
+        customEditor.playing = (customEditor.playing + 1) % custom_color::slots;
+        customPlayAt = millis();
+    }
     const ReadyLedStatus ledStatus = readyLinkLedStatus();
     updateClockPress(touching && !wakeContact && contactPage==page && isClockPage() &&
                      clockAtContact==displayedClockState());
@@ -1425,7 +1516,7 @@ void loop() {
     const bool newFault = updateTick || diagnosticsTick || (page == ready_face::Page::MachineDiagnostics &&
                           displayedFaultRevision != ready_link::faultRevision.load());
     const bool changed = newFault || status != lastStatus || oldTarget != targetLb || oldPage != page ||
-                         oldPreview != previewScheme || lastLedStatus != ledStatus ||
+                         !(oldCustom == customEditor) || oldPreview != previewScheme || lastLedStatus != ledStatus ||
                          oldCountdown != modeView.countdownSeconds || wasCountdownEnabled != modeView.countdownEnabled ||
                          oldFirstCheck != modeView.firstLoadCheck ||
                          oldQuickSteps != quickSteps || oldComplications != modeView.showComplications ||

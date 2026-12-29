@@ -9,6 +9,8 @@
 #include "ready_rep_face_assets.hpp"
 #include "ready_indicator_art.hpp"
 #include "ready_battery_art.hpp"
+#include "ready_custom_face.hpp"
+#include "ready_custom_heads.hpp"
 #include "ready_battery_state.hpp"
 #include "ready_reps.hpp"
 #include "ready_settings_assets.hpp"
@@ -33,12 +35,13 @@ constexpr int width = 360;
 constexpr int stripeHeight = 6;
 
 enum class Page { Ready, Timer, Stopwatch, Settings, LedPicker, ModePicker, ModeVisibility,
-                  PerRepEditor, EccentricEditor, SettingEditor, Summary, Bluetooth, FirmwareVersion, Training, VoiceOptions, MachineDiagnostics, ClockVisibility, Speaker };
+                  PerRepEditor, EccentricEditor, SettingEditor, Summary, Bluetooth, FirmwareVersion, Training, VoiceOptions, MachineDiagnostics, ClockVisibility, Speaker, CustomColor };
 enum class Action {
     None, OpenBluetooth, BluetoothPrevious, BluetoothNext, BluetoothChoose, BluetoothBack, RetryStop, OpenSettings, OpenPicker, Back, Apply, ToggleComplications, ToggleSteps,
     OpenModePicker, OpenModeVisibility, ToggleMode, OpenPerRep, OpenEccentric,
     SelectSetting, PreviousSetting, NextSetting, DismissOverlay, ToggleEditor, TestVibration, ToggleClockPage,
-    SpeakerPair, SpeakerDisconnect  // RC36
+    SpeakerPair, SpeakerDisconnect,  // RC36
+    OpenCustom, CustomSteady, CustomRotating, CustomFirst, CustomSecond, CustomThird  // V1.1
 };
 
 struct Extras {
@@ -88,6 +91,8 @@ struct Extras {
     bool editorToggle = false;
     bool editorOn = false;
     bool hapticEditor = false;
+    const custom_color::Editor* customEditor = nullptr;  // V1.1: the custom color screens.
+    const custom_color::Choice* customEntry = nullptr;   // The LED color list is on Custom.
     bool balorArt = true;            // V1: always on; Fiendish Theme decides (Balor images setting removed).
 };
 constexpr int modeSplit = 186;
@@ -239,7 +244,21 @@ inline Action actionAt(int x, int y, Page page, const ready_modes::View& modes,
             if (x >= 185 && x <= 302) return Action::Apply;
         }
         break;
+    case Page::CustomColor:
+        if (ui.customEditor && ui.customEditor->step == custom_color::Step::Kind && y >= 120 && y <= 215) {
+            if (x >= 56 && x <= 176) return Action::CustomSteady;
+            if (x >= 184 && x <= 304) return Action::CustomRotating;
+        }
+        if (ui.customEditor && ui.customEditor->step == custom_color::Step::Preview && y >= 118 && y <= 202 && x >= 60 && x < 300)
+            return x < 140 ? Action::CustomFirst : x < 220 ? Action::CustomSecond : Action::CustomThird;
+        if (y >= 239 && y <= 296) {
+            if (x >= 58 && x <= 175) return Action::Back;
+            if (x >= 185 && x <= 302) return Action::Apply;
+        }
+        break;
     case Page::LedPicker:
+        if (ui.customEntry && x >= 80 && x <= 296 && y >= 138 && y <= 200) return Action::OpenCustom;
+        [[fallthrough]];
     case Page::ModePicker:
     case Page::ModeVisibility:
     case Page::ClockVisibility:
@@ -263,11 +282,11 @@ inline uint16_t rgb565(uint32_t rgb) {
 
 struct Palette {
     uint16_t shades[16];
-    explicit Palette(uint32_t color = background) {
+    explicit Palette(uint32_t color = background, uint32_t under = background) {
         for (int i = 0; i < 16; ++i) {
             uint32_t mixed = 0;
             for (int shift = 0; shift <= 16; shift += 8) {
-                const int bg = (background >> shift) & 255;
+                const int bg = (under >> shift) & 255;
                 const int fg = (color >> shift) & 255;
                 mixed |= static_cast<uint32_t>((bg * (15-i) + fg * i + 7) / 15) << shift;
             }
@@ -601,9 +620,10 @@ inline void paint(Arduino_GFX& display, int x, int y, int w, int h,
             const int row = top+line;
             uint16_t* output = pixels+line*w;
             if (includesRim) {
-                rimRow(output,x,x+w,row);
+                if (!custom_face::scene.ring) rimRow(output,x,x+w,row);
                 if (weightGaugeTicks >= 0) paintWeightTicks(output,x,x+w,row);
             }
+            custom_face::row(output,x,x+w,row,includesRim);  // V1.1: empty on other pages.
             paintBars(output,x,x+w,row);
             if (balorPosterOn) {
                 balor_picker::blitRow(output,x,row,w);
@@ -1130,7 +1150,7 @@ inline int settingsRows(Layer* layers, const Extras& ui) {
         const char* l = ui.labels[i] ? ui.labels[i] : "";
         const int right=focus ? 273 : 281;
         const int left=focus ? 61 : 71;
-        // V1.1: a long value such as American Eagle may use what a short label leaves free.
+        // V1.1: a long value may use what a short label leaves free.
         const auto value=fitLine(v,false,std::max(86,right-left-8-fitLine(l,focus,999).width));
         const int available = right-left-value.width-8;
         bool bold = focus;
@@ -1320,6 +1340,53 @@ inline void begin(Arduino_GFX&) {
     lastFeedback = nullptr;
 }
 
+// V1.1: the text and heads of one custom color screen, over custom_face's shapes.
+inline int customLayers(Layer* layers, const custom_color::Editor& e, bool heads, bool showEnds) {
+    using custom_color::Step;
+    static const Palette ink(white), secondary(muted), onPill(background, custom_face::pillFill);
+    static const Palette onFocus(white, custom_face::focusFill);
+    static Palette headInk[4];
+    static const char* const colorTitles[] = {"Color 1 of 3", "Color 2 of 3", "Color 3 of 3"};
+    static const char* const shadeTitles[] = {"Shade 1 of 3", "Shade 2 of 3", "Shade 3 of 3"};
+    int n = 0;
+    const auto head = [&](int slot, const ready_art::Mask& mask, int x, int y, uint32_t color, uint32_t under) {
+        headInk[slot] = Palette(color, under);
+        layers[n++] = place(mask, custom_heads::pixels, x, y - mask.height/2, headInk[slot]);
+    };
+    const char* title = "Your colors";
+    if (e.step == Step::Kind) title = "Steady or rotating?";
+    else if (e.step == Step::Color) title = e.draft.rotating ? colorTitles[e.slot] : "Pick a color";
+    else if (e.step == Step::Shade) title = e.draft.rotating ? shadeTitles[e.slot] : "Pick a shade";
+    n += centeredText(layers+n, title, 180, 99, 230, true, ink);
+    if (e.step == Step::Kind) {
+        const bool rotating = e.draft.rotating;
+        if (heads) {
+            head(0, custom_heads::medium, 116, 152, custom_color::color(e.draft.picks[0]), rotating ? background : custom_face::focusFill);
+            for (int i = 0; i < custom_color::slots; ++i)
+                head(1+i, custom_heads::small, 212+32*i, 152, custom_color::color(e.draft.picks[i]), rotating ? custom_face::focusFill : background);
+        }
+        n += centeredText(layers+n, "Steady", 116, 191, 100, false, rotating ? secondary : onFocus);
+        n += centeredText(layers+n, "Rotating", 244, 191, 100, false, rotating ? onFocus : secondary);
+        n += centeredText(layers+n, "Turn dial to choose", 180, 226, 240, false, secondary);
+    } else if (e.step == Step::Preview) {
+        for (int i = 0; heads && i < custom_color::slots; ++i) {
+            const uint32_t c = custom_color::color(e.draft.picks[i]);
+            const bool lit = i == e.playing;
+            head(i, lit ? custom_heads::playing : custom_heads::medium, 100+80*i, 160, lit ? c : custom_color::mix(background,c,450), background);
+        }
+        n += centeredText(layers+n, heads ? "Tap a head to change it" : "Tap a color to change it", 180, 216, 260, false, secondary);
+    } else {
+        if (heads) head(0, custom_heads::large, 180, e.draft.rotating ? 153 : 164, custom_color::color(e.pick()), background);
+        if (e.step == Step::Shade && showEnds) {
+            n += centeredText(layers+n, "Dark", 140, 311, 60, false, secondary);
+            n += centeredText(layers+n, "Pale", 220, 311, 60, false, secondary);
+        }
+    }
+    layers[n++] = place(ready_led_art::back, ready_led_art::pixels, 118, 248, ink);
+    n += centeredText(layers+n, e.saves() ? "Save" : "Next", 242, 268, 80, false, onPill);
+    return n;
+}
+
 inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                  Page page, const char* schemeName, const uint32_t* colors,
                  bool quickSteps, const ready_modes::View& modes,
@@ -1481,6 +1548,25 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         }
     }
     const bool feedbackChanged = lastFeedback != feedback;
+    // V1.1: the custom color screens. A turn moves the marker and recolors the
+    // middle; every other step is a new picture.
+    static custom_color::Editor previousEditor;
+    const auto* editor = page == Page::CustomColor ? ui.customEditor : nullptr;
+    const bool heads = ready_modes::fiendishTheme();
+    bool customTurned = false;
+    if (editor) {
+        custom_face::rgb565 = rgb565;
+        if (lastPage == int(page) && !(*editor == previousEditor)) {
+            const bool ringStep = editor->step == custom_color::Step::Color || editor->step == custom_color::Step::Shade;
+            customTurned = ringStep && editor->step == previousEditor.step && editor->slot == previousEditor.slot;
+            if (!customTurned) changed = true;
+        }
+        if (feedbackChanged) changed = true;
+        if (changed || customTurned) custom_face::build(*editor,heads);
+    } else if (page == Page::LedPicker && ui.customEntry) {
+        custom_face::rgb565 = rgb565;
+        custom_face::buildListEntry(*ui.customEntry);
+    } else custom_face::clear();
     if (balorFace && (statusChanged || batteryChanged || feedbackChanged)) changed = true;  // RC37 footer
     const bool weightOnly = previousTicks != weightGaugeTicks && !changed && !statusChanged &&
                             !feedbackChanged && !batteryChanged;
@@ -1488,7 +1574,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     // Moving from calibration to the load readout changes only the center of Home.
     const bool repLayoutOnly = repLayout && !changed && !statusChanged && !feedbackChanged && !batteryChanged;
     if (repLayout) changed = true;
-    if (!arcChanged && !barsChanged && !clockTicks && !changed && !statusChanged && !targetChanged && !feedbackChanged && !draftChanged && !timerChanged &&
+    if (!customTurned && !arcChanged && !barsChanged && !clockTicks && !changed && !statusChanged && !targetChanged && !feedbackChanged && !draftChanged && !timerChanged &&
         !repsChanged && !batteryChanged && !loadChanged && !weakChanged) return;
 
     const bool fromClock = lastPage == int(Page::Timer) || lastPage == int(Page::Stopwatch);
@@ -1497,8 +1583,8 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     // is diffed against it. Only changed pixels go to the panel, in one burst
     // after the frame is composed, so a new rep appears at once instead of
     // being wiped down the screen six rows at a time.
-    ready_panel_delta::prepare(clock || (page == Page::Ready && !reps.bootStopPending),
-                               clock || clockNavigation || page == Page::Ready);
+    ready_panel_delta::prepare(clock || editor || (page == Page::Ready && !reps.bootStopPending),
+                               clock || clockNavigation || page == Page::Ready || (editor && lastPage == int(page)));
     // Compose all visible text into the same frame as the ring when a scheme
     // changes. This keeps the status and scheme name visible through each turn.
     // Kept out of the loop-task stack. The menu has three rows of at most 264 px each.
@@ -1522,11 +1608,15 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                                                 0xff,0xff,0xff,0x7f,0xff,0xff,0xff,0xff,0xf7};
             layers[count++]=place(pressMark,pixels,ui.clock.pressX,ui.clock.pressY,ink);
         }
+    } else if (editor && (changed || customTurned)) {
+        count += customLayers(layers,*editor,heads,!feedback);
     } else if (changed && (page == Page::LedPicker || page == Page::ModePicker || page == Page::ModeVisibility || page == Page::ClockVisibility)) {
         using namespace ready_settings_art;
         if (page == Page::LedPicker) {
             layers[count++] = place(ready_led_art::title, ready_led_art::pixels,180,101,secondary);
-            layers[count++] = place(ready_led_art::hint, ready_led_art::pixels,180,211,secondary);
+            if (ui.customEntry)
+                count += centeredText(layers+count,ui.customEntry->set ? "Tap name to change it" : "Make your own color",180,217,260,false,secondary);
+            else layers[count++] = place(ready_led_art::hint, ready_led_art::pixels,180,211,secondary);
             count += nameLayers(*name ? name : "Select a color", layers+count, 80-count);
         } else if (page == Page::ClockVisibility) {
             count += centeredText(layers+count,"Clock pages",180,105,240,true,secondary);
@@ -1569,6 +1659,9 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
             else
                 layers[count++] = place(finalMode ? keepOne : (visible ? shown : hidden), pixels,180,211,secondary);
             layers[count++] = place(visible ? hide : show, pixels,242,248,finalMode ? secondary : ink);
+        } else if (page == Page::LedPicker && ui.customEntry && !ui.customEntry->set) {
+            static const Palette onPill(background, custom_face::pillFill);
+            count += centeredText(layers+count,"Choose",242,268,84,false,onPill);
         } else if (!balorFace) {
             layers[count++] = place(ready_led_art::apply, ready_led_art::pixels,242,buttonTop,ink);
         }
@@ -1915,7 +2008,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
             count+=centeredText(layers+count,"Weak Bluetooth signal",180,308,220,false,offline);
         if (!changed) paint(display,70,296,220,24,layers+first,count-first,true);
     }
-    if (!balorFace && (changed || statusChanged || clockTicks)) {
+    if (!balorFace && (changed || statusChanged || clockTicks || customTurned)) {
         const ready_art::Mask* mask = &ready_art::searching;
         const Palette* color = &secondary;
         switch (status) {
@@ -1924,13 +2017,13 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         case ReadyLinkStatus::Connected: mask = &ready_art::connected; color = &ink; break;
         case ReadyLinkStatus::Unavailable: mask = &ready_art::unavailable; color = &offline; break;
         }
-        const int statusTop = showWeightGauge ? 60 : 52;
+        const int statusTop = showWeightGauge || editor ? 60 : 52;
         layers[count++] = place(*mask,ready_art::pixels,180,statusTop,*color);
         if (!changed && statusChanged) paint(display,75,statusTop,210,17,&layers[count-1],1,true);
     }
-    if (!balorFace && (changed || batteryChanged || clockTicks)) {
+    if (!balorFace && (changed || batteryChanged || clockTicks || customTurned)) {
         const int first = count;
-        const int batteryTop = showWeightGauge ? 39 : 26;
+        const int batteryTop = showWeightGauge || editor ? 39 : 26;
         count += batteryLayers(batteryLevel,layers+count,180,batteryTop,ready_battery_art::large);
         if (!changed && batteryChanged) paint(display,155,batteryTop,50,21,layers+first,count-first,true);
     }
@@ -2015,6 +2108,15 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         lastName = name;
         lastPage = static_cast<int>(page);
     }
+    if (customTurned && !changed) {
+        for (const custom_color::Editor* e : {static_cast<const custom_color::Editor*>(&previousEditor), editor}) {
+            const auto p = custom_face::at(custom_face::markerDegrees(*e),custom_face::ringMiddle);
+            const int left = std::max(0,int(p.x)-19), top = std::max(0,int(p.y)-19);
+            paint(display,left,top,std::min(width,int(p.x)+21)-left,std::min(width,int(p.y)+21)-top,layers,count,true);
+        }
+        paint(display,120,114,120,108,layers,count,true);
+    }
+    if (editor) previousEditor = *editor;
     // RC33: repaint the bars whose height changed.
     if (barsChanged && !changed) {
         if (nextBarLeft != previousBarLeft) paint(display,barLeftX,barTop,barWidth,barHeight,layers,count,false);

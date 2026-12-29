@@ -1,13 +1,14 @@
 // RC33: the trainer LED colour presets, written into the dial. The Phoenix
-// colours keep the same names and values RC32 used, so saved choices still
-// match. The build no longer downloads anything to make this table.
+// colours keep the same names RC32 used, so saved choices still match, and all
+// but Blue keep its values. The build no longer downloads anything to make this
+// table. A color of your own is in ready_custom_color.hpp.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
 
 namespace led_presets {
-// To add a colour, add a line: a name, three 0xRRGGBB values (the trainer shows
-// all three at once) and a brightness from 0 to 1. The choice is saved by name,
+// To add a colour, add a line: a name, three 0xRRGGBB values (the trainer
+// rotates through them by itself) and a brightness from 0 to 1. The choice is saved by name,
 // so lines can be added or reordered, but renaming one resets it for its users.
 struct Scheme {
     const char* name;
@@ -19,17 +20,16 @@ struct Scheme {
     const char* fiendishName = nullptr;  // Shown with Fiendish Theme on; never saved.
 };
 static constexpr Scheme schemes[] = {
-    {"Blue", {0x00a8ddu, 0x00cffcu, 0x5ddffcu}, 0.4f},
+    // V1.1: Blue is a navy shade instead of Phoenix's. LEDs cannot show a dark
+    // colour, only a dim one, so it is a deep blue with almost no green in it.
+    {"Blue", {0x0010a0u, 0x0018c0u, 0x0010a0u}, 0.4f, {0x24409cu, 0x2c4cb0u, 0x24409cu}},
     {"Green", {0x7dc147u, 0xa1d86au, 0xbae094u}, 0.4f},
     {"Teal", {0x3e9ab7u, 0x83bed1u, 0xc2dfe8u}, 0.4f},
     {"Yellow", {0xff9051u, 0xffd647u, 0xffb700u}, 0.4f},
     {"Pink", {0xff004cu, 0xff238cu, 0xff8c8cu}, 0.4f},
     {"Red", {0xff0000u, 0xff5555u, 0xffaaaau}, 0.4f},
     {"Purple", {0x8800ffu, 0xaa55ffu, 0xddaaffu}, 0.4f},
-    // V1.1: these three are not Phoenix presets. LEDs cannot show a dark colour,
-    // only a dim one, so Navy is a deep blue with almost no green in it.
-    {"Navy", {0x0010a0u, 0x0018c0u, 0x0010a0u}, 0.4f, {0x24409cu, 0x2c4cb0u, 0x24409cu}},
-    {"American Eagle", {0xff0000u, 0xffffffu, 0x0000ffu}, 0.4f, {0xb8202cu, 0xd8dbd9u, 0x2c4cb0u}},
+    // V1.1: the dial's own, not a Phoenix preset.
     {"RGB", {0xff0000u, 0x00ff00u, 0x0000ffu}, 0.4f, {0xb8202cu, 0x209c40u, 0x2c50c8u}, true, "Tiamat"},
     {"None", {0x000000u, 0x000000u, 0x000000u}, 0.4f},
 };

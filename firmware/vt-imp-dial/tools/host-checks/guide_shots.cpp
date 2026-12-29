@@ -352,10 +352,25 @@ int main() {
     { Scene s = base(); s.page = ready_face::Page::PerRepEditor; s.modes.setPerRepKg(2); shot("per-rep", s); }
     { Scene s = base(); s.page = ready_face::Page::LedPicker; shot("led-picker", s); }
     // V1.1 colours, in the picker and on Ready
-    const char* newColors[][2] = {{"RGB", "rgb"}, {"American Eagle", "eagle"}, {"Navy", "navy"}};
+    const char* newColors[][2] = {{"RGB", "rgb"}};
     for (const auto& c : newColors) {
         Scene s = base(); s.color = led(c[0]); s.lb = 220; shot(std::string("ready-") + c[1], s);
         s.page = ready_face::Page::LedPicker; shot(std::string("led-picker-") + c[1], s);
+    }
+
+    // V1.1: a color of your own
+    {
+        custom_color::Choice choice;
+        Scene s = base(); s.page = ready_face::Page::LedPicker;
+        s.color = {"Custom", {}, false}; s.ui.customEntry = &choice;
+        shot("led-picker-custom", s);
+        custom_color::Editor e; e.begin(choice);
+        s.page = ready_face::Page::CustomColor; s.ui.customEntry = nullptr; s.ui.customEditor = &e;
+        e.turn(1); shot("custom-kind", s);
+        e.next(); shot("custom-color", s);
+        e.next(); shot("custom-shade", s);
+        for (int i = 0; i < 5; ++i) e.next();
+        shot("custom-preview", s);
     }
 
     // A set: countdown, warmups, working reps
@@ -415,7 +430,6 @@ int main() {
     menuShot("settings", Group::Settings, Item::Brightness);
     menuShot("settings-fiendish", Group::Settings, Item::FiendishTheme, "Mode names and Balor art");
     menuShot("settings-led", Group::Settings, Item::LedColor);
-    menuShot("settings-led-eagle", Group::Settings, Item::LedColor, "", "American Eagle");
     menuShot("settings-speaker", Group::Settings, Item::Speaker);
     {
         Scene e = base(); e.page = ready_face::Page::SettingEditor;
