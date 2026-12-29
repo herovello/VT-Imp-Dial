@@ -218,7 +218,7 @@ Home opens at **Ready**, with the middle of the three bottom dots lit. The right
 | From idle Home | Page | Controls in dial order |
 | --- | --- | --- |
 | Swipe right | Training (left dot) | Mode shortcut, Rep beats, Rep counter, Rep reminder, Set summary, Speed auto-end, Stall stop, Start countdown, Stop at top, Timer & stopwatch, Training modes, TUT target cue, Voice control |
-| Swipe left | Settings (right dot) | Bluetooth, Brightness, Firmware version, LED color, Machine diagnostics, Screen sleep, Speaker, Vibration, Weight ticks, Weight turning, Weight units |
+| Swipe left | Settings (right dot) | Bluetooth, Brightness, Firmware version, LED color, Machine diagnostics, Screen rotation, Screen sleep, Speaker, Vibration, Weight ticks, Weight turning, Weight units |
 
 Turn the ring or swipe vertically to browse the three visible rows. Tap the highlighted row to open it or switch its value. From the list, swipe back toward Home. Tap the connection header on any main page to reach Bluetooth.
 
@@ -352,6 +352,7 @@ Per rep is a trainer-controlled adjustment in kilograms. The TUT target cue and 
 | Firmware version | Shows the installed knob firmware version. Tap to open the read-only page, then tap Back to return to Settings. |
 | Fiendish Theme | Off by default (V1). On: Iron, Chained Up, Balor Mode, Sync, Descent and Fury replace Old School, TUT, TUT Beast Mode, Echo, Eccentric Only and Pump wherever a mode name shows, with the Balor poster on the picker and the tinted Balor head on Ready and during sets. Settings and trainer behaviour do not change. |
 | Landing screen | On by default (V1). On: the 2-second Imp Dial animation at power-on while Bluetooth starts; a tap or knob turn skips it. Off: straight to Home. |
+| Screen rotation | Normal, Turned right, Upside down or Turned left, in quarter turns. Default Normal. Turn the ring until the picture reads upright for the way the dial is mounted, then tap Apply. Taps and swipes turn with the picture, and the ring keeps its direction. Back restores the saved rotation. |
 | Screen sleep | Off, 30 seconds, 1 minute, 2 minutes or 5 minutes. Default 1 minute. Turn to select and tap Apply. The backlight sleeps on idle Ready. Training, Settings, workouts, stop recovery and post-set pages stay visible. |
 | Set summary | On by default, 30 seconds. Shows trainer-credited working reps, with measured target results for TUT and TUT Beast or peak working load for Echo. |
 | Rest timer | On by default, 90 seconds. Set its switch and duration independently from the summary. Both duration dials run from 15 seconds to 10 minutes in 15-second steps. Turning the ring on the live Rest page changes only the current break. |

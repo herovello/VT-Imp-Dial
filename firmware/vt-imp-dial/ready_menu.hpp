@@ -5,6 +5,7 @@
 #include <cstdio>
 #include "ready_bluetooth_ui.hpp"
 #include "ready_modes.hpp"
+#include "ready_rotation.hpp"
 #include "ready_workout.hpp"
 
 namespace ready_menu {
@@ -110,6 +111,8 @@ struct Prefs {
         restOn = false;  // Saved as off from now on; only Set summary decides.
     }
 
+    int rotation = 0;          // Clockwise quarter turns of the picture.
+
     template<class Storage>
     void load(Storage& storage) {
         restore(storage.getInt("review-options", 0));
@@ -138,6 +141,7 @@ struct Prefs {
         landing = storage.getBool("landing", true);
         fiendish = storage.getBool("fiendish", false);
         speakerOn = storage.getBool("speaker-on", true);
+        rotation = ready_rotation::valid(storage.getInt("rotation", 0));
     }
 
     template<class Storage>
@@ -151,6 +155,7 @@ enum class Item { Bluetooth, Brightness, FirmwareVersion, LedColor, MachineDiagn
                   VoiceControl, VoiceStart, VoiceStop, ClockVoice, ClockPages,
                   WeightGauge, WeightTurning, Units, StopAtTop, RepCounter, Speaker,
                   Landing, SpeakerPower, FiendishTheme,  // RC37 / V1
+                  Rotation,
                   Count };
 
 enum class Group { Training, Settings };
@@ -162,7 +167,7 @@ constexpr Item trainingItems[] = {
 };
 constexpr Item settingsItems[] = {
     Item::Bluetooth, Item::Brightness, Item::FiendishTheme, Item::FirmwareVersion, Item::Landing, Item::LedColor, Item::MachineDiagnostics,
-    Item::ScreenSleep, Item::Speaker, Item::SpeakerPower, Item::Vibration, Item::WeightGauge, Item::WeightTurning, Item::Units
+    Item::Rotation, Item::ScreenSleep, Item::Speaker, Item::SpeakerPower, Item::Vibration, Item::WeightGauge, Item::WeightTurning, Item::Units
 };
 constexpr Item voiceItems[] = { Item::ClockVoice, Item::VoiceStart, Item::VoiceStop };
 constexpr int voiceCount = sizeof(voiceItems) / sizeof(voiceItems[0]);
@@ -183,6 +188,7 @@ inline const char* label(Item item) {
         case Item::StopAtTop: return "Stop at top";
         case Item::RepCounter: return "Rep counter";
         case Item::Speaker: return "Speaker";
+        case Item::Rotation: return "Screen rotation";
         case Item::ScreenSleep: return "Screen sleep";
         case Item::Summary: return "Set summary";
         case Item::Complications: return "Mode shortcut";
@@ -285,6 +291,7 @@ inline void value(char* out, std::size_t size, Item item, const Prefs& prefs,
             break;
         case Item::Complications: text = toggleText(modes.showComplications); break;
         case Item::Units: text = prefs.metric ? "kg" : "lb"; break;
+        case Item::Rotation: text = ready_rotation::name(prefs.rotation); break;
         case Item::ScreenSleep: text = sleepChoices[sleepIndex(prefs.sleepSeconds)].label; break;
         case Item::Brightness: std::snprintf(out, size, "%d%%", prefs.brightness); return;
         case Item::FirmwareVersion: text = ready_bluetooth_ui::firmware; break;
@@ -358,6 +365,7 @@ struct Menu {
             case Item::SpeedEnd: draftOn = prefs.speedAutoEnd; break;
             case Item::RepCounter: draft = prefs.repCounter; break;
             case Item::StopAtTop: draft = prefs.stopAtTop; break;
+            case Item::Rotation: draft = prefs.rotation; break;
             case Item::ScreenSleep: draft = sleepIndex(prefs.sleepSeconds); break;
             case Item::RepReminder: draft = prefs.repReminder; break;
             case Item::TutCue: draftOn = prefs.tutCue; break;
@@ -379,6 +387,7 @@ struct Menu {
     }
     void turn(int direction) {
         if (isDuration()) draft = limit(draft + direction * durationStep, 0, maxSeconds);
+        else if (focus == Item::Rotation) draft = (draft + direction) & 3;
         else if (focus == Item::ScreenSleep) draft = limit(draft + direction, 0, sleepChoiceCount - 1);
         else if (focus == Item::RepReminder || focus == Item::StopAtTop) draft = limit(draft + direction, 0, maxReminder);
         else if (focus == Item::Brightness) draft = limit(draft + direction * 10, 10, 100);
@@ -398,6 +407,7 @@ struct Menu {
             case Item::SpeedEnd: prefs.speedAutoEnd = draftOn; break;
             case Item::RepCounter: prefs.repCounter = draft; break;
             case Item::StopAtTop: prefs.stopAtTop = draft; break;
+            case Item::Rotation: prefs.rotation = draft; break;
             case Item::ScreenSleep: prefs.sleepSeconds = sleepChoices[draft].seconds; break;
             case Item::RepReminder: prefs.repReminder = draft; break;
             case Item::TutCue: prefs.tutCue = draftOn; break;
@@ -419,6 +429,7 @@ struct Menu {
     void draftValue(char* out, std::size_t size) const {
         if (isDuration() && draft == 0) std::snprintf(out, size, "Off");
         else if (isDuration()) formatTime(out, size, draft);
+        else if (focus == Item::Rotation) std::snprintf(out, size, "%s", ready_rotation::name(draft));
         else if (focus == Item::ScreenSleep) std::snprintf(out, size, "%s", sleepChoices[draft].label);
         else if (focus == Item::Countdown && draft == 0) std::snprintf(out, size, "Off");
         else if (focus == Item::Countdown) std::snprintf(out, size, "%d", draft);

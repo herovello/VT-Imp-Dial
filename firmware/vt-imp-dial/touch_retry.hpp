@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <Wire.h>
+#include "ready_rotation.hpp"
 
 namespace touch_retry {
 
@@ -22,18 +23,24 @@ constexpr uint8_t kReset = 10;
 static volatile uint32_t reports = 0;
 static uint32_t consumed = 0;
 static bool busReady = false;
+static int rotation = 0;  // Clockwise quarter turns, matching the panel.
 
 static void IRAM_ATTR reportReady() {
     reports = reports + 1;
 }
 
-// Direction in panel coordinates, with the display in its native rotation.
+// The controller reports native panel directions; turn them with the picture.
+inline Kind swipe(int nativeDirection) {
+    constexpr Kind clockwise[] = {Kind::Up, Kind::Right, Kind::Down, Kind::Left};
+    return clockwise[ready_rotation::turnDirection(rotation, nativeDirection)];
+}
+
 inline Kind hardwareGesture(int gesture) {
     switch (gesture) {
-        case 0x01: return Kind::Up;
-        case 0x02: return Kind::Down;
-        case 0x03: return Kind::Left;
-        case 0x04: return Kind::Right;
+        case 0x01: return swipe(0);
+        case 0x02: return swipe(2);
+        case 0x03: return swipe(3);
+        case 0x04: return swipe(1);
         case 0x05: return Kind::Tap;
         default: return Kind::None;
     }
@@ -85,6 +92,13 @@ struct Contact {
 static Contact contact;
 }  // namespace detail
 
+// A finger already down belongs to the old picture, so its release does nothing.
+inline void setRotation(int turns) {
+    if (turns == detail::rotation) return;
+    detail::rotation = turns;
+    detail::contact.valid = false;
+}
+
 inline bool begin() {
     using namespace detail;
     busReady = Wire.begin(11, 12, 400000);
@@ -127,10 +141,11 @@ inline bool nextEvent(Event& event, bool allowHold=false, PageSwipes early={}) {
     const int gesture = Wire.read();
     const int fingers = Wire.read() & 0x0f;
     const int xHigh = Wire.read();
-    const int x = ((xHigh & 0x0f) << 8) | Wire.read();
+    const int nativeX = ((xHigh & 0x0f) << 8) | Wire.read();
     const int yHigh = Wire.read();
-    const int y = ((yHigh & 0x0f) << 8) | Wire.read();
-    const bool inPanel = x < 360 && y < 360;
+    const int nativeY = ((yHigh & 0x0f) << 8) | Wire.read();
+    const bool inPanel = nativeX < 360 && nativeY < 360;
+    const auto [x, y] = ready_rotation::toPicture(rotation, nativeX, nativeY);
     const Kind reported = hardwareGesture(gesture);
     const bool down = fingers > 0 && (xHigh >> 6) != 1;
     if (down && !contact.tracking) contact.start(now, x, y);
@@ -140,7 +155,7 @@ inline bool nextEvent(Event& event, bool allowHold=false, PageSwipes early={}) {
         if (reported != Kind::None && reported != Kind::Tap) contact.reportedSwipe = reported;
         if (down && !inPanel) contact.valid = false;
         // A release may clear the coordinate registers to zero or 0xfff.
-        if (inPanel && (down || x || y)) contact.position(x, y);
+        if (inPanel && (down || nativeX || nativeY)) contact.position(x, y);
         if (down) {
             if (!contact.valid || contact.swipeSent || now - contact.downAt > 1400) return false;
             const Kind direction = contact.stroke();

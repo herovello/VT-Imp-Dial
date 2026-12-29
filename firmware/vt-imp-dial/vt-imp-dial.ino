@@ -327,6 +327,12 @@ const char* bluetoothReadiness(const ready_pairing::View& state, ReadyLinkStatus
     return readyLinkReadiness();
 }
 
+// The picture and the touch coordinates always turn together.
+void setScreenRotation(int turns) {
+    if (panelReady && ready_panel::setRotation(turns)) ready_face::begin(ready_panel::display());
+    touch_retry::setRotation(turns);
+}
+
 void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_reps::View& reps) {
     if (!panelReady) return;
     const int index = page == ready_face::Page::LedPicker ? previewScheme : selectedScheme;
@@ -418,6 +424,8 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
             ui.menuHint = "Animation at power-on";
         else if (menu.focus == ready_menu::Item::FiendishTheme)
             ui.menuHint = "Mode names and Balor art";
+        else if (menu.focus == ready_menu::Item::Rotation)
+            ui.menuHint = "Turn the picture to suit the mount";
         else if (menu.focus == ready_menu::Item::SpeakerPower)
             ui.menuHint = reviewPrefs.speakerOn ? "Off stops searching · keeps pairing" : "On reconnects the paired speaker";
         else if (menu.focus == ready_menu::Item::Speaker)
@@ -454,6 +462,7 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
         }
         else if (menu.focus == ready_menu::Item::Brightness)
             ui.editorHint = ready_panel::backlightPwm ? "Turn to preview" : "Backlight control unavailable";
+        else if (menu.focus == ready_menu::Item::Rotation) ui.editorHint = "Turn until this reads upright";
         else if (menu.focus == ready_menu::Item::ScreenSleep) ui.editorHint = "Turn for idle timeout";
         else if (menu.focus == ready_menu::Item::Landing)
             ui.editorHint = menu.draftOn ? "2 s at power-on · tap to skip" : "Straight to Home at power-on";
@@ -764,6 +773,8 @@ void handleTap(int x, int y, ReadyLinkStatus) {
                                        ready_panel::setBrightness(candidate.brightness);
                 if (menu.focus == ready_menu::Item::RepBeats)
                     saveFailed = !storageReady || !settings.putBool("rep-beats", candidate.repBeats);
+                else if (menu.focus == ready_menu::Item::Rotation)
+                    saveFailed = !storageReady || settings.putInt("rotation", candidate.rotation) != sizeof(int32_t);
                 else if (menu.focus == ready_menu::Item::ScreenSleep)
                     saveFailed = !storageReady || settings.putInt("screen-sleep", candidate.sleepSeconds) != sizeof(int32_t);
                 else if (menu.focus == ready_menu::Item::Stall)
@@ -969,7 +980,8 @@ void setup() {
             }
         }
     }
-    panelReady = ready_panel::begin(reviewPrefs.brightness);
+    panelReady = ready_panel::begin(reviewPrefs.brightness, reviewPrefs.rotation);
+    touch_retry::setRotation(reviewPrefs.rotation);
     const bool showLanding = panelReady && reviewPrefs.landing;  // RC37
     if (panelReady && !showLanding) {
         ready_face::begin(ready_panel::display());
@@ -1394,6 +1406,9 @@ void loop() {
     if (panelReady && (oldPage != page || oldMenuDraft != menu.draft)) {
         const bool preview = page == ready_face::Page::SettingEditor && menu.focus == ready_menu::Item::Brightness;
         ready_panel::setBrightness(preview ? menu.draft : reviewPrefs.brightness);
+        // Leaving the editor by Back, a swipe or a starting set restores the saved rotation.
+        const bool turning = page == ready_face::Page::SettingEditor && menu.focus == ready_menu::Item::Rotation;
+        setScreenRotation(turning ? menu.draft : reviewPrefs.rotation);
     }
     const ReadyLedStatus ledStatus = readyLinkLedStatus();
     updateClockPress(touching && !wakeContact && contactPage==page && isClockPage() &&

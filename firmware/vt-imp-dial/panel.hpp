@@ -241,11 +241,21 @@ inline bool setSleeping(bool asleep) {
     return true;
 }
 
-inline bool begin(int brightness = 100) {
+// Rotation affects pixels written from now on, so follow a change with a full
+// repaint. Returns whether the rotation changed.
+inline bool setRotation(int turns) {
+    Arduino_GFX& lcd = display();
+    if (lcd.getRotation() == turns) return false;
+    lcd.setRotation(turns);
+    return true;
+}
+
+inline bool begin(int brightness = 100, int rotation = 0) {
     pinMode(backlightPin, OUTPUT);
     digitalWrite(backlightPin, LOW);
     Arduino_GFX& lcd = display();
     if (!lcd.begin(40000000)) return false;
+    setRotation(rotation);
     lcd.fillScreen(0x0000);
     sleeping = false;
     awakeBrightness = brightness;
