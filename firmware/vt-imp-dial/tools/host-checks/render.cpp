@@ -51,7 +51,7 @@ struct Scene {
     ready_modes::View modes;
     ready_reps::View reps;
     ready_face::Extras ui;
-    int battery = 82;
+    int battery = 4;
 };
 
 static void draw(const Scene& s) {
@@ -206,37 +206,37 @@ static void fiendishTheme() {
     ready_modes::setFiendishTheme(false);
 }
 
-// V1: on USB, the battery alternates USB with a bolt and the last reading.
-static void chargingIndicator() {
-    using ready_battery::charging;
+// V1.1: Slant battery. Bars on battery, USB and a bolt when plugged in.
+static void slantBattery() {
+    auto near = [](uint16_t px, int r, int g, int b) {
+        return std::abs((px >> 11) - (r >> 3)) < 3 && std::abs(((px >> 5) & 63) - (g >> 2)) < 5 && std::abs((px & 31) - (b >> 3)) < 3;
+    };
     Scene s = balorReady(true, 2); s.modes.selected = ready_modes::kTut;
-    s.battery = -2; fresh(s); save("charge-usb");
-    struct Frame { int value; const char* name; };
-    const Frame frames[] = {{charging + 82, "charge-82"}, {charging + 100, "charge-100"},
-                            {charging + 9, "charge-9"}, {ready_battery::chargingUnknown, "charge-unknown"}};
+    s.battery = ready_battery::unknown; fresh(s); save("battery-unknown");
+    const struct { int level; const char* name; } frames[] = {
+        {4, "battery-4"}, {3, "battery-3"}, {2, "battery-2"}, {1, "battery-1"}, {0, "battery-0"}, {ready_battery::external, "battery-usb"}};
+    int lastGreen = 1 << 30;
     for (const auto& f : frames) {
-        s.battery = -2; draw(s);
-        lcd.resetStats(); s.battery = f.value; draw(s); save(f.name);
+        lcd.resetStats(); s.battery = f.level; draw(s); save(f.name);
         CHECK(lcd.pixelsWritten > 0 && lcd.pixelsWritten <= 50*21 && lcd.minY >= 39 && lcd.maxY < 60,
               "%s is a small battery-only redraw (%ld px, rows %d-%d)", f.name, lcd.pixelsWritten, lcd.minY, lcd.maxY);
-        // Bolt is yellow, left part of the battery.
-        int yellow = 0;
-        for (int y = 40; y < 60; ++y) for (int x = 158; x < 200; ++x) {
+        int green = 0, yellow = 0, red = 0;
+        for (int y = 39; y < 60; ++y) for (int x = 155; x < 205; ++x) {
             const uint16_t px = lcd.fb[y*360+x];
-            if ((px >> 11) > 26 && ((px >> 5) & 63) > 40 && (px & 31) < 16) ++yellow;
+            green += near(px, 0x71, 0xdd, 0xb1); yellow += near(px, 0xf4, 0xc4, 0x5e); red += near(px, 0xff, 0x5a, 0x52);
         }
-        CHECK(yellow >= 5, "%s draws the bolt (%d px)", f.name, yellow);
+        CHECK(f.level >= 2 ? green > 100 && green < lastGreen : green == 0, "%s green bars (%d px)", f.name, green);
+        CHECK((f.level == 1 || f.level == ready_battery::external) == (yellow > 5), "%s yellow (%d px)", f.name, yellow);
+        CHECK((f.level == 0) == (red > 50), "%s red (%d px)", f.name, red);
+        if (f.level >= 2) lastGreen = green;
+        std::vector<uint16_t> partial(lcd.fb, lcd.fb + 360*360); fresh(s);
+        CHECK(std::memcmp(partial.data(), lcd.fb, partial.size()*2) == 0, "%s small redraw matches a full one", f.name);
     }
-    CHECK(ready_battery::isCharging(charging + 82) && !ready_battery::isCharging(82) && !ready_battery::isCharging(-2), "charging code");
-    // Back to USB: the same small region.
-    lcd.resetStats(); s.battery = -2; draw(s);
-    CHECK(lcd.pixelsWritten <= 50*21, "back to USB small redraw (%ld px)", lcd.pixelsWritten);
-    // During a set the alternation keeps to the battery box.
     // Balor picker footer (theme on).
     ready_modes::setFiendishTheme(true);
     Scene pk = balorReady(true); pk.page = ready_face::Page::ModePicker; pk.modes.cursor = ready_modes::kTutBeast;
-    pk.battery = -2; fresh(pk); save("charge-footer-usb");
-    pk.battery = charging + 82; draw(pk); save("charge-footer-82");
+    fresh(pk);
+    for (const auto& f : frames) { pk.battery = f.level; draw(pk); save((std::string("footer-") + f.name).c_str()); }
 }
 
 int main() {
@@ -324,10 +324,10 @@ int main() {
         double err = 0;
         if (sameAs("ref-picker.ppm", err)) { std::printf("picker vs Balor-Picker-360.png: mean abs error %.2f\n", err); CHECK(err < 12, "close to preview (%.2f)", err); }
         // Footer refresh: battery, status, longer and shorter strings.
-        teal.battery = 9; draw(teal); save("picker-footer-9pct");
+        teal.battery = 0; draw(teal); save("picker-footer-empty");
         teal.status = ReadyLinkStatus::Searching; teal.battery = -2; draw(teal); save("picker-footer-searching-usb");
-        teal.status = ReadyLinkStatus::Connected; teal.battery = 82; draw(teal);
-        CHECK(sameAs("ref-picker.ppm", err) && err < 12, "footer back to Connected 82%% cleanly (%.2f)", err);
+        teal.status = ReadyLinkStatus::Connected; teal.battery = 4; draw(teal);
+        CHECK(sameAs("ref-picker.ppm", err) && err < 12, "footer back to Connected with four bars cleanly (%.2f)", err);
         teal.color = led("None"); draw(teal); save("picker-balor-led-none");
         CHECK(hasPosePixels(), "poster stays with LED None");
     }
@@ -453,7 +453,7 @@ int main() {
         fresh(e); save("editor-landing-off");
     }
     fiendishTheme();
-    chargingIndicator();
+    slantBattery();
     landingFrames();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

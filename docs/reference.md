@@ -4,18 +4,19 @@ This is the full manual for the dial firmware, with the release notes for every 
 
 ## What changed in V1.1
 
-V1.1 renames three Fiendish Theme modes, adds a Screen rotation setting, corrects the battery percentage and fixes a cut-off label. Settings saved by V1 carry over, and the speaker chip does not need updating.
+V1.1 renames three Fiendish Theme modes, adds a Screen rotation setting, replaces the battery percentage with bars and fixes a cut-off label. Settings saved by V1 carry over, and the speaker chip does not need updating.
 
 1. **New Fiendish Theme names.** With **Settings → Fiendish Theme** on, Old School is now **Ironforged** (was Iron), TUT is **Chainbound** (was Chained Up) and Echo is **Retribution** (was Sync). Balor Mode, Descent and Fury keep their names, and so do the usual names with the theme off. Only the names change: your selected mode, saved settings and training are the same.
 2. **Screen rotation.** **Settings → Screen rotation** (Normal, Turned right, Upside down, Turned left) turns the picture so you can mount the dial with the cable pointing any way. Turn the ring until it reads upright, then tap **Apply**. Taps and swipes turn with the picture, and the ring keeps its direction.
 3. **Echo shortcut.** The **Eccentric** label in the mode shortcut now shows in full instead of losing its last letter.
-4. **Battery learns its own full charge.** A fully charged battery could read below 100% (89%, for example) because every battery and dial measures slightly differently. Leave the dial switched on and plugged in for 8 hours without a break, then unplug it and leave it on for a minute: it saves that reading as 100% and scales the rest of the range to match. It updates again after every long charge. The dial cannot see when charging finishes, so after 8 hours on USB it assumes the battery is full and shows 100. A battery that reads under 4.0 V after a long charge is not accepted as full.
+4. **New battery picture.** The battery shows one to four slanted bars instead of a percentage: four at about 80% and up, three from 55%, two from 30%, one yellow bar from 10%, and a red outline below that. A percentage worked out from voltage looked more exact than it was, and could stop at 89% on a full battery. On USB power the battery shows **USB** and a yellow bolt the whole time it is plugged in, because the dial cannot read the battery over USB or tell charging from full. Unplug it to see the bars.
 
 ### First check for V1.1
 
 1. Install and confirm **V1.1** under **Settings → Firmware version**.
 2. Turn **Settings → Fiendish Theme** on and check **Ironforged**, **Chainbound** and **Retribution** on the picker and on Ready, with **Mode shortcut** on.
 3. Try each **Settings → Screen rotation** setting: the picture fills the screen, and **Back** and **Apply** respond where they are drawn.
+4. Check the battery shows bars when unplugged, and **USB** with a bolt when plugged in.
 
 <details><summary>What changed in V1</summary>
 

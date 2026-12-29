@@ -128,7 +128,7 @@ Next, I'm printing a magnetic backing so my dial runs on battery and sticks to t
 - **Battery:** [the LiPo battery I bought](https://www.amazon.com/dp/B0FT3CZ6N1)
 - **Magnets:** [the magnets I bought](https://www.amazon.com/dp/B0F4KQZ164)
 
-The dial already shows its battery level, and shows a charging indicator on USB power.
+The dial already shows its battery level as one to four bars, and shows USB with a bolt on USB power.
 
 ---
 
@@ -136,7 +136,7 @@ The dial already shows its battery level, and shows a charging indicator on USB 
 
 See the [Releases page](https://github.com/herovello/VT-Imp-Dial/releases) for every release.
 
-- **V1.1** gives three Fiendish Theme modes new names (Ironforged, Chainbound and Retribution) and adds a Screen rotation setting. [Release notes](docs/release-notes/V1.1.md)
+- **V1.1** gives three Fiendish Theme modes new names (Ironforged, Chainbound and Retribution), adds a Screen rotation setting and shows the battery as bars. [Release notes](docs/release-notes/V1.1.md)
 - **V1** is the first public release: the Fiendish Theme with Balor artwork, a start-up animation, spoken reps and beeps on the beat, a Speaker Bluetooth switch and a USB charging indicator. [Release notes](docs/release-notes/V1.md)
 
 ---
