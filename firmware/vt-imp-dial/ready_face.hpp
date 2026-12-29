@@ -1127,10 +1127,11 @@ inline int settingsRows(Layer* layers, const Extras& ui) {
             layers[n++]=place(ready_settings_art::next,ready_settings_art::pixels,290,y-7,ink);
         }
         const char* v = ui.values[i] ? ui.values[i] : "";
-        const auto value=fitLine(v,false,86);
+        const char* l = ui.labels[i] ? ui.labels[i] : "";
         const int right=focus ? 273 : 281;
         const int left=focus ? 61 : 71;
-        const char* l = ui.labels[i] ? ui.labels[i] : "";
+        // V1.1: a long value such as American Eagle may use what a short label leaves free.
+        const auto value=fitLine(v,false,std::max(86,right-left-8-fitLine(l,focus,999).width));
         const int available = right-left-value.width-8;
         bool bold = focus;
         auto title=fitLine(l,bold,available);

@@ -32,12 +32,7 @@ struct Led { const char* name; uint32_t visible[3]; bool any; };
 static Led led(const char* name) {
     Led out{name, {}, false};
     for (const auto& s : led_presets::schemes) if (!std::strcmp(s.name, name)) {
-        for (int i = 0; i < 3; ++i)
-            for (int shift = 0; shift <= 16; shift += 8) {
-                const uint32_t c = (s.rgb[i] >> shift) & 0xff;
-                out.visible[i] |= uint32_t(c * s.brightness + 0.5f) << shift;
-            }
-        out.any = out.visible[0] || out.visible[1] || out.visible[2];
+        out.any = led_presets::screenColors(s, out.visible);
     }
     return out;
 }
@@ -75,8 +70,9 @@ static void shot(const std::string& name, const Scene& s) {
 }
 
 // Fill a menu page the way the sketch does: the focused row in the middle.
-static void menuShot(const std::string& name, ready_menu::Group group, ready_menu::Item focus, const char* hint = "") {
-    Scene s = base();
+static void menuShot(const std::string& name, ready_menu::Group group, ready_menu::Item focus, const char* hint = "",
+                     const char* color = "Blue") {
+    Scene s = base(); s.color = led(color);
     s.page = group == ready_menu::Group::Training ? ready_face::Page::Training : ready_face::Page::Settings;
     ready_menu::Menu menu;
     menu.selectGroup(group);
@@ -355,6 +351,12 @@ int main() {
     }
     { Scene s = base(); s.page = ready_face::Page::PerRepEditor; s.modes.setPerRepKg(2); shot("per-rep", s); }
     { Scene s = base(); s.page = ready_face::Page::LedPicker; shot("led-picker", s); }
+    // V1.1 colours, in the picker and on Ready
+    const char* newColors[][2] = {{"RGB", "rgb"}, {"American Eagle", "eagle"}, {"Navy", "navy"}};
+    for (const auto& c : newColors) {
+        Scene s = base(); s.color = led(c[0]); s.lb = 220; shot(std::string("ready-") + c[1], s);
+        s.page = ready_face::Page::LedPicker; shot(std::string("led-picker-") + c[1], s);
+    }
 
     // A set: countdown, warmups, working reps
     {
@@ -413,6 +415,7 @@ int main() {
     menuShot("settings", Group::Settings, Item::Brightness);
     menuShot("settings-fiendish", Group::Settings, Item::FiendishTheme, "Mode names and Balor art");
     menuShot("settings-led", Group::Settings, Item::LedColor);
+    menuShot("settings-led-eagle", Group::Settings, Item::LedColor, "", "American Eagle");
     menuShot("settings-speaker", Group::Settings, Item::Speaker);
     {
         Scene e = base(); e.page = ready_face::Page::SettingEditor;
@@ -451,6 +454,7 @@ int main() {
 
     // Fiendish Theme
     ready_modes::setFiendishTheme(true);
+    { Scene s = base(); s.color = led("RGB"); s.color.name = "Tiamat"; s.page = ready_face::Page::LedPicker; shot("led-picker-tiamat", s); }
     { Scene s = base(ready_modes::kTutBeast); s.color = led("Red"); s.page = ready_face::Page::ModePicker; shot("fiendish-picker-balor", s); }
     { Scene s = base(ready_modes::kOldSchool); s.color = led("Red"); s.page = ready_face::Page::ModePicker; shot("fiendish-picker-ironforged", s); }
     { Scene s = base(ready_modes::kTutBeast); s.color = led("Red"); s.modes.setPerRepKg(2); shot("fiendish-ready", s); }

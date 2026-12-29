@@ -32,13 +32,7 @@ struct Led { const char* name; uint32_t visible[3]; bool any; };
 static Led led(const char* name) {
     Led out{name, {}, false};
     for (const auto& s : led_presets::schemes) if (!std::strcmp(s.name, name)) {
-        for (int i = 0; i < 3; ++i) {
-            for (int shift = 0; shift <= 16; shift += 8) {
-                const uint32_t c = (s.rgb[i] >> shift) & 0xff;
-                out.visible[i] |= uint32_t(c * s.brightness + 0.5f) << shift;
-            }
-        }
-        out.any = out.visible[0] || out.visible[1] || out.visible[2];
+        out.any = led_presets::screenColors(s, out.visible);
     }
     return out;
 }

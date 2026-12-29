@@ -31,7 +31,7 @@ int savedTargetCode = 0;
 ready_dial_input::Response dialResponse;
 ready_sleep::IdleTimer screenIdle;
 uint32_t lastInputMs = 0;
-constexpr int kSchemeCount = sizeof(led_presets::schemes) / sizeof(led_presets::schemes[0]);
+constexpr int kSchemeCount = led_presets::count;
 static_assert(kSchemeCount > 0, "Phoenix LED palette is empty");
 int selectedScheme = -1;
 int previewScheme = 0;
@@ -303,7 +303,7 @@ void publishWorkoutSelection() {
 
 void queueSelectedLed() {
     const auto& scheme = led_presets::schemes[selectedScheme];
-    readyLinkSetLed(scheme.rgb, scheme.brightness);
+    readyLinkSetLed(scheme.rgb, scheme.brightness, scheme.cycle);
 }
 
 const char* bluetoothReadiness(const ready_pairing::View& state, ReadyLinkStatus status) {
@@ -341,14 +341,8 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
     uint32_t visible[3]{};
     if (index >= 0) {
         const auto& scheme = led_presets::schemes[index];
-        name = scheme.name;
-        for (int i = 0; i < 3; ++i) {
-            for (int shift = 0; shift <= 16; shift += 8) {
-                const uint32_t channel = (scheme.rgb[i] >> shift) & 0xff;
-                visible[i] |= static_cast<uint32_t>(channel * scheme.brightness + 0.5f) << shift;
-            }
-        }
-        if (visible[0] || visible[1] || visible[2]) colors = visible;
+        name = led_presets::displayName(scheme, reviewPrefs.fiendish);
+        if (led_presets::screenColors(scheme, visible)) colors = visible;
     }
     const char* feedback = nullptr;
     if (saveFailed || modeSaveFailed) feedback = "Not saved";

@@ -449,6 +449,10 @@ The five weight-selected modes each send one acknowledged 96-byte activation com
 
 In Phoenix, the current user’s scheme is under **Profile → Preferences → LED**. The knob keeps its own choice by name. On Ready, swipe left, select **LED color** and turn the dial to preview the available schemes. **Back** discards the preview. **Apply** saves the selected scheme, colors the ring, and queues the same three colors and brightness for the trainer. Both buttons return to Settings. **None** turns off the deck lighting and the decorative colored rim. The optional weight gauge uses a neutral highlight when the LED scheme is None. A multicolor preset appears as three sectors around the dial.
 
+**Navy**, **American Eagle** (red, white and blue) and **RGB** are the dial's own colors, not Phoenix presets. **RGB**, shown as **Tiamat** with Fiendish Theme on, copies Phoenix's hidden Disco Mode: the trainer steps through Blue, Green, Teal, Yellow, Pink, Red and Purple, 300 ms apart. The dial sends a color only while no set is starting, running or stopping, and pauses as soon as the cables leave their resting place, so the trainer keeps whichever color was showing until the cables are at rest again. The dial's own ring stays red, green and blue. After three failed sends in a row it stops and shows **LED send failed**.
+
+There is no color picker on the dial. To add a color, add a line with a name, three RGB values and a brightness to `ready_led_colors.hpp` and install again.
+
 The knob reapplies the saved preset when it reconnects to this trainer. Changes made later in the phone app can be matched by selecting the new preset on the knob. **Waiting for trainer** indicates a pending LED command. If the screen says **LED send failed**, reconnect or select the same scheme and tap **Apply** to retry. A successful Bluetooth send and the observed colors on the physical deck are separate checks.
 
 ## Hardware references
