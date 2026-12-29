@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <Arduino_GFX_Library.h>
+#include "ready_tilt.hpp"
 
 namespace ready_panel {
 
@@ -242,12 +243,19 @@ inline bool setSleeping(bool asleep) {
 }
 
 // Rotation affects pixels written from now on, so follow a change with a full
-// repaint. Returns whether the rotation changed.
-inline bool setRotation(int turns) {
+// repaint. Returns the step now in use: without memory for a tilted picture
+// that is the nearest quarter turn.
+static int rotation = 0;
+inline int setRotation(int step) {
+    if (step == rotation) return rotation;
+    const int turns = ready_rotation::quarter(step);
+    if (!ready_tilt::begin(ready_rotation::tilt(step))) {
+        ready_tilt::begin(0);
+        step = turns * ready_rotation::stepsPerQuarter;
+    }
     Arduino_GFX& lcd = display();
-    if (lcd.getRotation() == turns) return false;
-    lcd.setRotation(turns);
-    return true;
+    if (lcd.getRotation() != turns) lcd.setRotation(turns);
+    return rotation = step;
 }
 
 inline bool begin(int brightness = 100, int rotation = 0) {

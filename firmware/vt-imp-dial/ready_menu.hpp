@@ -111,7 +111,7 @@ struct Prefs {
         restOn = false;  // Saved as off from now on; only Set summary decides.
     }
 
-    int rotation = 0;          // Clockwise quarter turns of the picture.
+    int rotation = 0;          // Clockwise steps of 15 degrees.
 
     template<class Storage>
     void load(Storage& storage) {
@@ -141,7 +141,11 @@ struct Prefs {
         landing = storage.getBool("landing", true);
         fiendish = storage.getBool("fiendish", false);
         speakerOn = storage.getBool("speaker-on", true);
-        rotation = ready_rotation::valid(storage.getInt("rotation", 0));
+        // V1.1 saved quarter turns under "rotation"; that value is left alone so
+        // going back to V1.1 still works.
+        const int quarters = storage.getInt("rotation", 0);
+        const int oldStep = quarters >= 0 && quarters <= 3 ? quarters * ready_rotation::stepsPerQuarter : 0;
+        rotation = ready_rotation::valid(storage.getInt("rotation-15", oldStep));
     }
 
     template<class Storage>
@@ -291,7 +295,13 @@ inline void value(char* out, std::size_t size, Item item, const Prefs& prefs,
             break;
         case Item::Complications: text = toggleText(modes.showComplications); break;
         case Item::Units: text = prefs.metric ? "kg" : "lb"; break;
-        case Item::Rotation: text = ready_rotation::name(prefs.rotation); break;
+        case Item::Rotation:
+            if (prefs.rotation) {
+                std::snprintf(out, size, "%d deg", ready_rotation::degrees(prefs.rotation));
+                return;
+            }
+            text = "Normal";
+            break;
         case Item::ScreenSleep: text = sleepChoices[sleepIndex(prefs.sleepSeconds)].label; break;
         case Item::Brightness: std::snprintf(out, size, "%d%%", prefs.brightness); return;
         case Item::FirmwareVersion: text = ready_bluetooth_ui::firmware; break;
@@ -387,7 +397,7 @@ struct Menu {
     }
     void turn(int direction) {
         if (isDuration()) draft = limit(draft + direction * durationStep, 0, maxSeconds);
-        else if (focus == Item::Rotation) draft = (draft + direction) & 3;
+        else if (focus == Item::Rotation) draft = ready_rotation::wrap(draft + direction);
         else if (focus == Item::ScreenSleep) draft = limit(draft + direction, 0, sleepChoiceCount - 1);
         else if (focus == Item::RepReminder || focus == Item::StopAtTop) draft = limit(draft + direction, 0, maxReminder);
         else if (focus == Item::Brightness) draft = limit(draft + direction * 10, 10, 100);
@@ -429,7 +439,7 @@ struct Menu {
     void draftValue(char* out, std::size_t size) const {
         if (isDuration() && draft == 0) std::snprintf(out, size, "Off");
         else if (isDuration()) formatTime(out, size, draft);
-        else if (focus == Item::Rotation) std::snprintf(out, size, "%s", ready_rotation::name(draft));
+        else if (focus == Item::Rotation) std::snprintf(out, size, "%d", ready_rotation::degrees(draft));
         else if (focus == Item::ScreenSleep) std::snprintf(out, size, "%s", sleepChoices[draft].label);
         else if (focus == Item::Countdown && draft == 0) std::snprintf(out, size, "Off");
         else if (focus == Item::Countdown) std::snprintf(out, size, "%d", draft);

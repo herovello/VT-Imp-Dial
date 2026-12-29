@@ -2065,6 +2065,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     const int priorityY = clockNavigation ? 90 : (clock && previousClock.state != ui.clock.state ? 274 : 132);
     ready_panel_delta::flush(display,transferPixels,transferCapacity,priorityY);
     ready_panel_delta::capture = ready_panel_delta::compare = false;
+    ready_tilt::flush(display,transferPixels,transferCapacity);
     if (clock) previousClock=ui.clock;
     lastFeedback = feedback;
     lastBatteryPercent = batteryPercent;
