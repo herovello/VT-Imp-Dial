@@ -147,10 +147,10 @@
 <h3 id="mode-options">Every mode and its options</h3>
 <table>
   <tr><th>Mode</th><th>What the trainer does</th><th>Set on Ready</th><th>Mode option</th></tr>
-  <tr><td><b>Old School</b><br><span class="muted">Iron</span></td><td>Constant weight, up and down.</td><td>Weight per cable</td><td>Per rep</td></tr>
-  <tr><td><b>TUT</b><br><span class="muted">Chained Up</span></td><td>Time under tension, controlled tempo. The target cue tells you when a rep reaches your load.</td><td>Weight per cable</td><td>Per rep</td></tr>
+  <tr><td><b>Old School</b><br><span class="muted">Ironforged</span></td><td>Constant weight, up and down.</td><td>Weight per cable</td><td>Per rep</td></tr>
+  <tr><td><b>TUT</b><br><span class="muted">Chainbound</span></td><td>Time under tension, controlled tempo. The target cue tells you when a rep reaches your load.</td><td>Weight per cable</td><td>Per rep</td></tr>
   <tr><td><b>TUT Beast Mode</b><br><span class="muted">Balor Mode</span></td><td>The harder TUT profile. A separate mode with its own Per rep value.</td><td>Weight per cable</td><td>Per rep</td></tr>
-  <tr><td><b>Echo</b><br><span class="muted">Sync</span></td><td>Adaptive: matches your effort, with extra load on the way down.</td><td>Level: Hard, Harder, Hardest, Epic</td><td>Eccentric 100, 110, 120 or 130%</td></tr>
+  <tr><td><b>Echo</b><br><span class="muted">Retribution</span></td><td>Adaptive: matches your effort, with extra load on the way down.</td><td>Level: Hard, Harder, Hardest, Epic</td><td>Eccentric 100, 110, 120 or 130%</td></tr>
   <tr><td><b>Pump</b><br><span class="muted">Fury</span></td><td>High-rep pump profile.</td><td>Weight per cable</td><td>Per rep</td></tr>
   <tr><td><b>Eccentric Only</b><br><span class="muted">Descent</span></td><td>Load only on the lowering part of each rep.</td><td>Weight per cable</td><td>None</td></tr>
 </table>
@@ -278,8 +278,8 @@
 <div class="settings-list">
   <div class="setting" id="set-bluetooth"><h3>Bluetooth</h3><p class="meta"><span><b>Where:</b> Settings → Bluetooth</span><span><b>Options:</b> Opens the Bluetooth page</span><span><b>Default:</b> Auto-connect on</span></p><p>Shows the trainer you use and whether it's connected. <b>Search trainers</b> lists nearby Trainer+ IDs (turn to browse, tap to pick). <b>Connect</b> and <b>Disconnect</b> (the dial leaves the trainer alone until you choose Connect). <b>Auto-connect · On/Off</b> reconnects by itself when the trainer turns on. <b>Forget trainer</b> clears it so you can pick another. You can also reach this page by tapping the connection line on any main page.</p></div>
   <div class="setting" id="set-brightness"><h3>Brightness</h3><p class="meta"><span><b>Where:</b> Settings → Brightness</span><span><b>Options:</b> 10% to 100% in 10% steps</span><span><b>Default:</b> 100%</span></p><p>Screen brightness. Turn to preview, Apply to keep.</p></div>
-  <div class="setting" id="set-fiendish-theme"><h3>Fiendish Theme</h3><p class="meta"><span><b>Where:</b> Settings → Fiendish Theme</span><span><b>Options:</b> On, Off</span><span><b>Default:</b> Off</span></p><p>Renames the modes (Iron, Chained Up, Balor Mode, Sync, Fury, Descent) and adds the Balor artwork on the picker, Ready and during sets. Training, saved settings and set reports don't change. See <a href="#fiendish">Fiendish Theme</a>.</p></div>
-  <div class="setting" id="set-firmware-version"><h3>Firmware version</h3><p class="meta"><span><b>Where:</b> Settings → Firmware version</span><span><b>Options:</b> Read-only</span></p><p>The installed release, such as <b>V1</b>. Tap to open, Back to return.</p></div>
+  <div class="setting" id="set-fiendish-theme"><h3>Fiendish Theme</h3><p class="meta"><span><b>Where:</b> Settings → Fiendish Theme</span><span><b>Options:</b> On, Off</span><span><b>Default:</b> Off</span></p><p>Renames the modes (Ironforged, Chainbound, Balor Mode, Retribution, Fury, Descent) and adds the Balor artwork on the picker, Ready and during sets. Training, saved settings and set reports don't change. See <a href="#fiendish">Fiendish Theme</a>.</p></div>
+  <div class="setting" id="set-firmware-version"><h3>Firmware version</h3><p class="meta"><span><b>Where:</b> Settings → Firmware version</span><span><b>Options:</b> Read-only</span></p><p>The installed release, such as <b>V1.1</b>. Tap to open, Back to return.</p></div>
   <div class="setting" id="set-landing-screen"><h3>Landing screen</h3><p class="meta"><span><b>Where:</b> Settings → Landing screen</span><span><b>Options:</b> On, Off</span><span><b>Default:</b> On</span></p><p>The 2-second Imp Dial animation at power-on while Bluetooth starts. It waits up to 3 seconds for the trainer. A tap or turn skips it and does nothing else. <b>Off</b> goes straight to Ready.</p></div>
   <div class="setting" id="set-led-color"><h3>LED color</h3><p class="meta"><span><b>Where:</b> Settings → LED color</span><span><b>Options:</b> Blue, Green, Teal, Yellow, Pink, Red, Purple, None</span><span><b>Default:</b> None selected on a new dial</span></p><p>Turn to preview, Apply to save. Colours the dial's ring, weight ticks, clock rings and Balor emblem, and sends the same colours to the trainer's deck lights (the Phoenix presets). It's sent again each time the dial reconnects. <b>None</b> turns the deck lights off and makes the dial neutral.</p></div>
   <div class="setting" id="set-machine-diagnostics"><h3>Machine diagnostics</h3><p class="meta"><span><b>Where:</b> Settings → Machine diagnostics</span><span><b>Options:</b> Read-only</span></p><p>The last fault the trainer reported, with each fault word named (the same decoding Phoenix uses), which trainer sent it, and the trainer's temperature readings. Kept after a restart until the next fault. <b>No trainer fault recorded</b> means none was received.</p></div>
@@ -325,13 +325,13 @@
 
 <h2 id="fiendish">Fiendish Theme</h2>
 <p><b>Settings → Fiendish Theme</b> renames the modes and brings in the Balor artwork. It only changes names and pictures. The training is exactly the same.</p>
-<figure><img src="../images/anim/fiendish.gif" alt="Animation of turning on Fiendish Theme and browsing to Balor Mode" width="300"><figcaption><b>Turning it on.</b> Old School becomes Iron, and TUT Beast Mode becomes Balor Mode.</figcaption></figure>
+<figure><img src="../images/anim/fiendish.gif" alt="Animation of turning on Fiendish Theme and browsing to Balor Mode" width="300"><figcaption><b>Turning it on.</b> Old School becomes Ironforged, and TUT Beast Mode becomes Balor Mode.</figcaption></figure>
 <table>
   <tr><th>Usual name</th><th>Fiendish name</th></tr>
-  <tr><td>Old School</td><td>Iron</td></tr>
-  <tr><td>TUT</td><td>Chained Up</td></tr>
+  <tr><td>Old School</td><td>Ironforged</td></tr>
+  <tr><td>TUT</td><td>Chainbound</td></tr>
   <tr><td>TUT Beast Mode</td><td>Balor Mode</td></tr>
-  <tr><td>Echo</td><td>Sync</td></tr>
+  <tr><td>Echo</td><td>Retribution</td></tr>
   <tr><td>Eccentric Only</td><td>Descent</td></tr>
   <tr><td>Pump</td><td>Fury</td></tr>
 </table>

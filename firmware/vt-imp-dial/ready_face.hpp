@@ -1187,6 +1187,8 @@ inline Layer balorEmblem(int left, int centerY) {
     return {&balorHead, balor_art::headAlpha, left, centerY - balor_art::headHeight/2, &balorInk()};
 }
 
+constexpr int modeNameWidth = 97;  // Widest bold name that clears the mode cell's chevron.
+
 inline int modeRow(Layer* layers, const ready_modes::View& modes, bool interactive, bool metric = false,
                    bool art = false) {
     static const Palette ink(white), secondary(muted), surface(0x647669);
@@ -1229,19 +1231,20 @@ inline int modeRow(Layer* layers, const ready_modes::View& modes, bool interacti
             n+=putRun(layers+n,second,rest,textLeft+(textWidth-rest.width)/2,center+9,true,ink);
         }
     } else {
-        // RC37: Fiendish Theme's "Chained Up" runs into the chevron on one line, so
-        // two-word names wider than Old School (95 px, unchanged since RC36) stack.
-        // Break at the last space so "TUT Beast Mode" reads TUT Beast over Mode.
+        // Names wider than Ironforged (97 px) run into the chevron on one line. Two-word
+        // names stack, broken at the last space so "TUT Beast Mode" reads TUT Beast over
+        // Mode. V1.1: single words (Chainbound, Retribution) use the regular weight, which
+        // is narrower, so they are never cut off.
         const char* name = modes.selectedName();
         const char* space = std::strrchr(name,' ');
         const int width = fitLine(name,true,999).width;
-        if (width > 96 && space) {
+        if (width > modeNameWidth && space) {
             const TextRun first{space, width - fitLine(space,true,999).width};
             const auto rest = fitLine(space+1,true,106);
             n+=putRun(layers+n,name,first,modeCenter-first.width/2,center-9,true,ink);
             n+=putRun(layers+n,space+1,rest,modeCenter-rest.width/2,center+9,true,ink);
         } else
-            n+=centeredText(layers+n,name,modeCenter,center,106,true,ink);
+            n+=centeredText(layers+n,name,modeCenter,center,106,width <= modeNameWidth,ink);
     }
     if (interactive) layers[n++]=place(ready_settings_art::next,ready_settings_art::pixels,173,center-7,secondary);
     const bool echo = modes.selected==ready_modes::kEcho;

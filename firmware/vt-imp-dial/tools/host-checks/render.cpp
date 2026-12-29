@@ -164,8 +164,9 @@ static void fiendishTheme() {
         for (int id = 0; id < ready_modes::kCount; ++id) {
             const char* n = ready_modes::name(id);
             const int width = ready_face::fitLine(n, true, 999).width;
-            const auto fit = ready_face::fitLine(n, true, 106);
-            CHECK(fit.width == width || std::strchr(n, ' '), "%s fits the mode cell (%d px)", n, width);
+            const int regular = ready_face::fitLine(n, false, 999).width;
+            CHECK(width <= ready_face::modeNameWidth || std::strchr(n, ' ') || regular <= ready_face::modeNameWidth,
+                  "%s fits the mode cell (%d px bold, %d px regular)", n, width, regular);
         }
         Scene pk = picker; pk.ui.balorArt = true; pk.modes.cursor = ready_modes::kTutBeast;
         fresh(pk); save(std::string("theme-") + tag + "-picker-balor");
@@ -241,7 +242,7 @@ int main() {
     CHECK(!std::strcmp(ready_modes::name(ready_modes::kTutBeast), "TUT Beast Mode"), "display name back to TUT Beast Mode");
     {
         const char* plain[] = {"Old School", "TUT", "Echo", "Pump", "Eccentric Only", "TUT Beast Mode"};
-        const char* themed[] = {"Iron", "Chained Up", "Sync", "Fury", "Descent", "Balor Mode"};
+        const char* themed[] = {"Ironforged", "Chainbound", "Retribution", "Fury", "Descent", "Balor Mode"};
         for (int id = 0; id < ready_modes::kCount; ++id) {
             ready_modes::setFiendishTheme(false);
             CHECK(!std::strcmp(ready_modes::name(id), plain[id]), "plain name %d", id);
@@ -436,10 +437,10 @@ int main() {
         s.ui.labels[0] = "Weight units"; s.ui.values[0] = "lb";
         s.ui.labels[0] = "Brightness"; s.ui.values[0] = "80%";
         s.ui.labels[1] = "Fiendish Theme"; s.ui.values[1] = "Off";
-        s.ui.labels[2] = "Firmware version"; s.ui.values[2] = "V1";
+        s.ui.labels[2] = "Firmware version"; s.ui.values[2] = ready_bluetooth_ui::firmware;
         s.ui.menuHint = "Mode names and Balor art";
         fresh(s); save("settings-fiendish");
-        s.ui.labels[0] = "Firmware version"; s.ui.values[0] = "V1";
+        s.ui.labels[0] = "Firmware version"; s.ui.values[0] = ready_bluetooth_ui::firmware;
         s.ui.labels[1] = "Landing screen"; s.ui.values[1] = "On";
         s.ui.labels[2] = "LED color"; s.ui.values[2] = "Red";
         s.ui.menuHint = "Animation at power-on";

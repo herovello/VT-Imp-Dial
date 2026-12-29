@@ -8,7 +8,7 @@ namespace ready_modes {
 // come from kFiendishNames instead. IDs, picker slots, visibility bits, per-rep slots,
 // saved encodings and trainer profiles never depend on the displayed name.
 constexpr const char* kNames[] = {"Old School", "TUT", "Echo", "Pump", "Eccentric Only", "TUT Beast Mode"};
-constexpr const char* kFiendishNames[] = {"Iron", "Chained Up", "Sync", "Fury", "Descent", "Balor Mode"};
+constexpr const char* kFiendishNames[] = {"Ironforged", "Chainbound", "Retribution", "Fury", "Descent", "Balor Mode"};
 static_assert(sizeof(kNames) == sizeof(kFiendishNames), "Every mode needs a Fiendish Theme name");
 constexpr const char* kEchoLevels[] = {"Hard", "Harder", "Hardest", "Epic"};
 constexpr int kOldSchool = 0, kTut = 1, kEcho = 2, kPump = 3, kEccentricOnly = 4, kTutBeast = 5;

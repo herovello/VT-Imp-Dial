@@ -1,8 +1,21 @@
 # VT Imp Dial reference manual and release notes
 
-This is the full manual for the dial firmware, with the release notes for every build. For the short version, see the [README](../README.md) and the [illustrated guide](https://herovello.github.io/VT-Imp-Dial/guide/). **Settings → Firmware version** shows the installed release (**V1**). The firmware installs over USB, from the [web installer](https://herovello.github.io/VT-Imp-Dial/install/) or the Mac script below. The trainer connects over Bluetooth. Wi-Fi is never used.
+This is the full manual for the dial firmware, with the release notes for every build. For the short version, see the [README](../README.md) and the [illustrated guide](https://herovello.github.io/VT-Imp-Dial/guide/). **Settings → Firmware version** shows the installed release (**V1.1**). The firmware installs over USB, from the [web installer](https://herovello.github.io/VT-Imp-Dial/install/) or the Mac script below. The trainer connects over Bluetooth. Wi-Fi is never used.
 
-## What changed in V1
+## What changed in V1.1
+
+V1.1 renames three Fiendish Theme modes and adds a Screen rotation setting. Settings saved by V1 carry over, and the speaker chip does not need updating.
+
+1. **New Fiendish Theme names.** With **Settings → Fiendish Theme** on, Old School is now **Ironforged** (was Iron), TUT is **Chainbound** (was Chained Up) and Echo is **Retribution** (was Sync). Balor Mode, Descent and Fury keep their names, and so do the usual names with the theme off. Only the names change: your selected mode, saved settings and training are the same.
+2. **Screen rotation.** **Settings → Screen rotation** (Normal, Turned right, Upside down, Turned left) turns the picture so you can mount the dial with the cable pointing any way. Turn the ring until it reads upright, then tap **Apply**. Taps and swipes turn with the picture, and the ring keeps its direction.
+
+### First check for V1.1
+
+1. Install and confirm **V1.1** under **Settings → Firmware version**.
+2. Turn **Settings → Fiendish Theme** on and check **Ironforged**, **Chainbound** and **Retribution** on the picker and on Ready, with **Mode shortcut** on.
+3. Try each **Settings → Screen rotation** setting: the picture fills the screen, and **Back** and **Apply** respond where they are drawn.
+
+<details><summary>What changed in V1</summary>
 
 V1 is the first public release. It is RC36 plus an optional Fiendish Theme with Balor artwork, a landing screen, rep counts on the beat and a Speaker Bluetooth switch and a USB charging indicator. Rep counting, set start and stop, resistance and Bluetooth timing are unchanged. Settings saved by RC36 carry over.
 
@@ -17,7 +30,7 @@ V1 is the first public release. It is RC36 plus an optional Fiendish Theme with 
 
 The animation adds about 334 KB and the Balor art about 56 KB to the firmware (1.94 MB of the 3.1 MB app space).
 
-### First check for V1
+**First check for V1**
 
 1. Install and confirm **V1** under **Settings → Firmware version**. The landing animation plays on the restart after the install.
 2. Open the mode picker and turn to TUT Beast Mode, then past it both ways. It should look like every other mode.
@@ -26,6 +39,8 @@ The animation adds about 334 KB and the Balor art about 56 KB to the firmware (1
 5. Do a light Balor Mode set and watch the head stay put through the warmups and the first working reps.
 6. Turn **Settings → Landing screen** off, power-cycle, and check it goes straight to Home.
 7. Unplug USB for a minute, then plug it back in and check the battery alternates between **USB** and the bolt with your percentage.
+
+</details>
 
 <details><summary>What changed in RC36</summary>
 
@@ -350,7 +365,7 @@ Per rep is a trainer-controlled adjustment in kilograms. The TUT target cue and 
 | Setting | Operation |
 | --- | --- |
 | Firmware version | Shows the installed knob firmware version. Tap to open the read-only page, then tap Back to return to Settings. |
-| Fiendish Theme | Off by default (V1). On: Iron, Chained Up, Balor Mode, Sync, Descent and Fury replace Old School, TUT, TUT Beast Mode, Echo, Eccentric Only and Pump wherever a mode name shows, with the Balor poster on the picker and the tinted Balor head on Ready and during sets. Settings and trainer behaviour do not change. |
+| Fiendish Theme | Off by default (V1). On: Ironforged, Chainbound, Balor Mode, Retribution, Descent and Fury replace Old School, TUT, TUT Beast Mode, Echo, Eccentric Only and Pump wherever a mode name shows, with the Balor poster on the picker and the tinted Balor head on Ready and during sets. Settings and trainer behaviour do not change. |
 | Landing screen | On by default (V1). On: the 2-second Imp Dial animation at power-on while Bluetooth starts; a tap or knob turn skips it. Off: straight to Home. |
 | Screen rotation | Normal, Turned right, Upside down or Turned left, in quarter turns. Default Normal. Turn the ring until the picture reads upright for the way the dial is mounted, then tap Apply. Taps and swipes turn with the picture, and the ring keeps its direction. Back restores the saved rotation. |
 | Screen sleep | Off, 30 seconds, 1 minute, 2 minutes or 5 minutes. Default 1 minute. Turn to select and tap Apply. The backlight sleeps on idle Ready. Training, Settings, workouts, stop recovery and post-set pages stay visible. |

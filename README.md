@@ -136,6 +136,7 @@ The dial already shows its battery level, and shows a charging indicator on USB 
 
 See the [Releases page](https://github.com/herovello/VT-Imp-Dial/releases) for every release.
 
+- **V1.1** gives three Fiendish Theme modes new names (Ironforged, Chainbound and Retribution) and adds a Screen rotation setting. [Release notes](docs/release-notes/V1.1.md)
 - **V1** is the first public release: the Fiendish Theme with Balor artwork, a start-up animation, spoken reps and beeps on the beat, a Speaker Bluetooth switch and a USB charging indicator. [Release notes](docs/release-notes/V1.md)
 
 ---

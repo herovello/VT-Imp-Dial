@@ -238,13 +238,13 @@ def main():
             if version >= 29:
                 run_check(dial, results)
                 return
-        enter("Turn the trainer OFF. Press Return to install VTImpDial V1 on the knob for the Bluetooth check.", 180)
+        enter("Turn the trainer OFF. Press Return to install VTImpDial V1.1 on the knob for the Bluetooth check.", 180)
         installer = Path(__file__).resolve().with_name("install-on-mac.sh")
         subprocess.run(["/bin/bash", str(installer)], env={**os.environ, "IMP_DIAL_USB_PORT": port}, check=True)
         time.sleep(2)
         with Dial(reconnect(port)) as dial:
             if dial.identify() < 36:
-                raise ValueError("VTImpDial V1 did not answer after installation. Reconnect the dial and retry.")
+                raise ValueError("VTImpDial V1.1 did not answer after installation. Reconnect the dial and retry.")
             run_check(dial, results)
     finally:
         if results:

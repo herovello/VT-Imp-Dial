@@ -467,7 +467,7 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
         else if (menu.focus == ready_menu::Item::Landing)
             ui.editorHint = menu.draftOn ? "2 s at power-on · tap to skip" : "Straight to Home at power-on";
         else if (menu.focus == ready_menu::Item::FiendishTheme)
-            ui.editorHint = menu.draftOn ? "Iron · Chained Up · Balor Mode" : "Usual names · no Balor art";
+            ui.editorHint = menu.draftOn ? "Ironforged · Balor Mode" : "Usual names · no Balor art";
         else if (menu.isDuration()) ui.editorHint = "15 s steps · also the rest countdown";
         else if (ui.countdownEditor) ui.editorHint = "Turn for seconds · Off below 1";
         else if (menu.focus == ready_menu::Item::SpeedEnd)

@@ -164,7 +164,7 @@ static void animations() {
         e.ui.editorTitle = "Fiendish Theme"; e.ui.editorToggle = true;
         e.ui.editorValue = "Off"; e.ui.editorOn = false; e.ui.editorHint = "Usual names · no Balor art";
         startClean(e); a.frame(e, 1000);
-        e.ui.editorValue = "On"; e.ui.editorOn = true; e.ui.editorHint = "Iron · Chained Up · Balor Mode";
+        e.ui.editorValue = "On"; e.ui.editorOn = true; e.ui.editorHint = "Ironforged · Balor Mode";
         a.frame(e, 1000);
         ready_modes::setFiendishTheme(true);
         Scene p = base(ready_modes::kOldSchool); p.color = led("Red"); p.page = ready_face::Page::ModePicker;
@@ -421,7 +421,7 @@ int main() {
         shot("editor-stop-at-top", e);
         Scene t = base(); t.page = ready_face::Page::SettingEditor;
         t.ui.editorTitle = "Fiendish Theme"; t.ui.editorValue = "On"; t.ui.editorToggle = true; t.ui.editorOn = true;
-        t.ui.editorHint = "Iron · Chained Up · Balor Mode";
+        t.ui.editorHint = "Ironforged · Balor Mode";
         shot("editor-fiendish", t);
     }
 
@@ -433,7 +433,7 @@ int main() {
         s.ui.labels[0] = "Vee_0000ABCD_12345678"; s.ui.labels[1] = "Vee_0000F00D_87654321"; s.ui.labels[2] = "Search again";
         shot("bluetooth-nearby", s);
         Scene b = base(); b.page = ready_face::Page::Bluetooth;
-        b.ui.bluetoothTitle = "Bluetooth · V1"; b.ui.bluetoothTrainer = "Vee_0000ABCD_12345678";
+        b.ui.bluetoothTitle = "Bluetooth · V1.1"; b.ui.bluetoothTrainer = "Vee_0000ABCD_12345678";
         b.ui.bluetoothDetail = "Connected";
         b.ui.labels[0] = "Search trainers"; b.ui.labels[1] = "Disconnect"; b.ui.labels[2] = "Auto-connect · On";
         shot("bluetooth", b);
@@ -452,7 +452,7 @@ int main() {
     // Fiendish Theme
     ready_modes::setFiendishTheme(true);
     { Scene s = base(ready_modes::kTutBeast); s.color = led("Red"); s.page = ready_face::Page::ModePicker; shot("fiendish-picker-balor", s); }
-    { Scene s = base(ready_modes::kOldSchool); s.color = led("Red"); s.page = ready_face::Page::ModePicker; shot("fiendish-picker-iron", s); }
+    { Scene s = base(ready_modes::kOldSchool); s.color = led("Red"); s.page = ready_face::Page::ModePicker; shot("fiendish-picker-ironforged", s); }
     { Scene s = base(ready_modes::kTutBeast); s.color = led("Red"); s.modes.setPerRepKg(2); shot("fiendish-ready", s); }
     {
         Scene s = base(ready_modes::kTutBeast); s.color = led("Red");
