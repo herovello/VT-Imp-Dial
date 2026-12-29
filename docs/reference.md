@@ -4,10 +4,11 @@ This is the full manual for the dial firmware, with the release notes for every 
 
 ## What changed in V1.1
 
-V1.1 renames three Fiendish Theme modes and adds a Screen rotation setting. Settings saved by V1 carry over, and the speaker chip does not need updating.
+V1.1 renames three Fiendish Theme modes, adds a Screen rotation setting and fixes a cut-off label. Settings saved by V1 carry over, and the speaker chip does not need updating.
 
 1. **New Fiendish Theme names.** With **Settings → Fiendish Theme** on, Old School is now **Ironforged** (was Iron), TUT is **Chainbound** (was Chained Up) and Echo is **Retribution** (was Sync). Balor Mode, Descent and Fury keep their names, and so do the usual names with the theme off. Only the names change: your selected mode, saved settings and training are the same.
 2. **Screen rotation.** **Settings → Screen rotation** (Normal, Turned right, Upside down, Turned left) turns the picture so you can mount the dial with the cable pointing any way. Turn the ring until it reads upright, then tap **Apply**. Taps and swipes turn with the picture, and the ring keeps its direction.
+3. **Echo shortcut.** The **Eccentric** label in the mode shortcut now shows in full instead of losing its last letter.
 
 ### First check for V1.1
 

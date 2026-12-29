@@ -1188,6 +1188,7 @@ inline Layer balorEmblem(int left, int centerY) {
 }
 
 constexpr int modeNameWidth = 97;  // Widest bold name that clears the mode cell's chevron.
+constexpr int modeOptionWidth = 66;  // "Eccentric", the widest label beside the mode name.
 
 inline int modeRow(Layer* layers, const ready_modes::View& modes, bool interactive, bool metric = false,
                    bool art = false) {
@@ -1257,10 +1258,12 @@ inline int modeRow(Layer* layers, const ready_modes::View& modes, bool interacti
         std::snprintf(perRep,sizeof(perRep),"%s/rep",value);
         return n+centeredText(layers+n,perRep,240,center,104,true,ink);
     }
-    const auto l=fitLine(label,false,64), v=fitLine(value,true,81);
+    // V1.1: beside the full "Eccentric" label a bold percentage touches the pill's edge,
+    // so Echo's value uses the regular weight.
+    const auto l=fitLine(label,false,modeOptionWidth), v=fitLine(value,!echo,81);
     const int left=(inset ? 240 : 249)-(l.width+6+v.width)/2;
     n+=putRun(layers+n,label,l,left,center,false,secondary);
-    n+=putRun(layers+n,value,v,left+l.width+6,center,true,ink);
+    n+=putRun(layers+n,value,v,left+l.width+6,center,!echo,ink);
     return n;
 }
 

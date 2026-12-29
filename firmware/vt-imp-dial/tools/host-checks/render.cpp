@@ -194,6 +194,9 @@ static void fiendishTheme() {
             }
         }
     }
+    // Both labels beside the mode name show in full.
+    for (const char* label : {"Per rep", "Eccentric"})
+        CHECK(!*ready_face::fitLine(label, false, ready_face::modeOptionWidth).end, "%s is not cut off", label);
     // Live toggle: the picker poster appears without leaving the page.
     ready_modes::setFiendishTheme(false);
     Scene pk = picker; pk.ui.balorArt = true; pk.modes.cursor = ready_modes::kTutBeast; fresh(pk);
