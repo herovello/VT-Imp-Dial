@@ -23,7 +23,7 @@ constexpr uint8_t kReset = 10;
 static volatile uint32_t reports = 0;
 static uint32_t consumed = 0;
 static bool busReady = false;
-static int rotation = 0;  // Clockwise quarter turns, matching the panel.
+static int rotation = 0;  // Steps of 15 degrees clockwise, matching the panel.
 
 static void IRAM_ATTR reportReady() {
     reports = reports + 1;
@@ -32,7 +32,8 @@ static void IRAM_ATTR reportReady() {
 // The controller reports native panel directions; turn them with the picture.
 inline Kind swipe(int nativeDirection) {
     constexpr Kind clockwise[] = {Kind::Up, Kind::Right, Kind::Down, Kind::Left};
-    return clockwise[ready_rotation::turnDirection(rotation, nativeDirection)];
+    const int direction = ready_rotation::turnDirection(rotation, nativeDirection);
+    return direction < 0 ? Kind::None : clockwise[direction];
 }
 
 inline Kind hardwareGesture(int gesture) {
@@ -93,9 +94,9 @@ static Contact contact;
 }  // namespace detail
 
 // A finger already down belongs to the old picture, so its release does nothing.
-inline void setRotation(int turns) {
-    if (turns == detail::rotation) return;
-    detail::rotation = turns;
+inline void setRotation(int step) {
+    if (step == detail::rotation) return;
+    detail::rotation = step;
     detail::contact.valid = false;
 }
 
@@ -147,12 +148,15 @@ inline bool nextEvent(Event& event, bool allowHold=false, PageSwipes early={}) {
     const bool inPanel = nativeX < 360 && nativeY < 360;
     const auto [x, y] = ready_rotation::toPicture(rotation, nativeX, nativeY);
     const Kind reported = hardwareGesture(gesture);
+    // At 45 degrees a reported swipe has no direction here; the stroke decides.
+    const bool vagueSwipe = gesture >= 0x01 && gesture <= 0x04 && reported == Kind::None;
     const bool down = fingers > 0 && (xHigh >> 6) != 1;
     if (down && !contact.tracking) contact.start(now, x, y);
 
     if (contact.tracking) {
-        if (fingers > 1 || (gesture && reported == Kind::None && !(allowHold && gesture==0x0c))) contact.valid = false;
+        if (fingers > 1 || (gesture && reported == Kind::None && !vagueSwipe && !(allowHold && gesture==0x0c))) contact.valid = false;
         if (reported != Kind::None && reported != Kind::Tap) contact.reportedSwipe = reported;
+        if (vagueSwipe) contact.moved = true;
         if (down && !inPanel) contact.valid = false;
         // A release may clear the coordinate registers to zero or 0xfff.
         if (inPanel && (down || nativeX || nativeY)) contact.position(x, y);

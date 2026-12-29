@@ -6,7 +6,7 @@
 
 namespace ready_bluetooth_ui {
 
-constexpr const char* firmware = "V1.1-custom";  // Custom color test build of VTImpDial V1.1 (after V1, internal build 37)
+constexpr const char* firmware = "V1.1-custom-15deg";  // Custom color and rotation test build of VTImpDial V1.1 (after V1, internal build 37)
 constexpr int benchBuild = 37;           // Run Bluetooth Check still identifies builds by number.
 enum class Screen { Controls, Nearby, Forget };
 enum class Command { None, Connect, Disconnect, Search, AutoConnect, AskForget, Forget, Cancel, Select };

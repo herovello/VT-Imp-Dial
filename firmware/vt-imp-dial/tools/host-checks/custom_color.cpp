@@ -46,6 +46,7 @@ static bool matchesFresh(const Editor& e, const char* feedback = nullptr) {
     static uint16_t shown[360 * 360];
     std::memcpy(shown, lcd.fb, sizeof(shown));
     restart();
+    ready_tilt::markAll();
     draw(e, Page::CustomColor, nullptr, feedback);
     return !std::memcmp(shown, lcd.fb, sizeof(shown));
 }
@@ -173,9 +174,61 @@ static void drawing(bool heads) {
     ready_modes::setFiendishTheme(false);
 }
 
+// On a tilted screen, the ring and marker sit where turning the picture puts them.
+static void tilted() {
+    for (int tilt = -3; tilt <= 3; ++tilt) {
+        ready_tilt::begin(tilt);
+        Editor e; e.begin({}); e.draft.rotating = true;
+        restart(); draw(e);
+        const auto check = [&](const char* what) {
+            draw(e);
+            CHECK(matchesFresh(e), what);
+            int wrong = 0;
+            const auto p = custom_face::at(custom_face::markerDegrees(e) + tilt * 15, custom_face::ringMiddle);
+            const bool ring = e.step == Step::Color || e.step == Step::Shade;
+            if (ring) wrong += lcd.fb[int(p.y + 0.5f) * 360 + int(p.x + 0.5f)] != ready_face::rgb565(color(e.pick()));
+            for (int d = 0; d < 360; d += 3) {
+                const auto g = custom_face::at(d + 0.5f + tilt * 15, e.step == Step::Kind ? 164.f : custom_face::ringMiddle);
+                if (ring && std::hypot(g.x - p.x, g.y - p.y) < 20) continue;
+                if (e.step == Step::Shade && (d < 150 || d > 210) && (d > 138 && d < 222)) continue;  // Round ends.
+                if (e.step == Step::Kind && (d % 60 < 3 || d % 60 > 56)) continue;
+                const uint16_t seen = lcd.fb[int(g.y + 0.5f) * 360 + int(g.x + 0.5f)], want = custom_face::scene.colors[d];
+                wrong += std::abs((seen >> 11) - (want >> 11)) > 2 || std::abs((seen >> 5 & 63) - (want >> 5 & 63)) > 4 || std::abs((seen & 31) - (want & 31)) > 2;
+            }
+            if (wrong) std::printf("tilt %d: %d wrong\n", tilt * 15, wrong);
+            CHECK(!wrong, what);
+        };
+        check("tilted cards");
+        long most = 0;
+        for (int i = 0; i < slots; ++i) {
+            e.next(); check("tilted color");
+            for (int n = 0; n < hues; ++n) { e.turn(1); lcd.resetStats(); draw(e); most = std::max(most, lcd.pixelsWritten); if (n % 5 == 0) check("tilted rainbow"); }
+            e.next(); check("tilted shade");
+            for (int n = 0; n < 12; ++n) { e.turn(n < 6 ? -1 : 1); check("tilted shades"); }
+        }
+        if (tilt == 1) save("tilt-shade");
+        e.next();
+        for (int i = 0; i < slots; ++i) { e.playing = i; check("tilted preview"); }
+        // In and out of a set, whose ring is drawn straight onto the glass.
+        ready_modes::View modes; modes.restore(ready_modes::kModeFormat | ready_modes::kDefaultMask);
+        modes.firstLoadCheck = false;
+        ready_reps::View reps; reps.source = ready_reps::Source::Trainer; reps.phase = ready_reps::Phase::Active;
+        reps.warmupTarget = reps.warmup = 3; reps.working = 2; reps.insight.romPermille = 500;
+        const uint32_t red[3] = {0x660000, 0x660000, 0x660000};
+        ready_face::draw(lcd, 40, ReadyLinkStatus::Connected, Page::Ready, "Red", red, false, modes, nullptr, reps, 4, {});
+        if (tilt == 1) save("tilt-set");
+        check("tilted chooser after a set");
+        Choice c = e.draft; c.set = true;
+        draw(e, Page::LedPicker, &c); if (tilt == 1) save("tilt-list");
+        draw(e, Page::Ready); if (tilt == 1) save("tilt-ready");
+        std::printf("tilt %d: a turn sends at most %ld pixels\n", tilt * 15, most);
+    }
+    ready_tilt::begin(0);
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) folder = argv[1];
-    steps(); saved(); touch(); drawing(false); drawing(true);
+    steps(); saved(); touch(); drawing(false); drawing(true); tilted();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;
 }
