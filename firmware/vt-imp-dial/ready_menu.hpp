@@ -297,7 +297,7 @@ inline void value(char* out, std::size_t size, Item item, const Prefs& prefs,
         case Item::Units: text = prefs.metric ? "kg" : "lb"; break;
         case Item::Rotation:
             if (prefs.rotation) {
-                std::snprintf(out, size, "%d deg", ready_rotation::degrees(prefs.rotation));
+                std::snprintf(out, size, "%d deg", ready_rotation::angle(prefs.rotation));
                 return;
             }
             text = "Normal";
@@ -439,7 +439,7 @@ struct Menu {
     void draftValue(char* out, std::size_t size) const {
         if (isDuration() && draft == 0) std::snprintf(out, size, "Off");
         else if (isDuration()) formatTime(out, size, draft);
-        else if (focus == Item::Rotation) std::snprintf(out, size, "%d", ready_rotation::degrees(draft));
+        else if (focus == Item::Rotation) std::snprintf(out, size, "%d", ready_rotation::angle(draft));
         else if (focus == Item::ScreenSleep) std::snprintf(out, size, "%s", sleepChoices[draft].label);
         else if (focus == Item::Countdown && draft == 0) std::snprintf(out, size, "Off");
         else if (focus == Item::Countdown) std::snprintf(out, size, "%d", draft);

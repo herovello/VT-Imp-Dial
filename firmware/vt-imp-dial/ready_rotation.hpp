@@ -17,7 +17,8 @@ struct Point { int x, y; };
 
 inline int valid(int step) { return step >= 0 && step < steps ? step : 0; }
 inline int wrap(int step) { return ((step % steps) + steps) % steps; }
-inline int degrees(int step) { return valid(step) * stepDegrees; }
+// Not "degrees": Arduino.h defines that as a macro.
+inline int angle(int step) { return valid(step) * stepDegrees; }
 
 inline int quarter(int step) { return (valid(step) + stepsPerQuarter / 2) / stepsPerQuarter & 3; }
 // Steps left after the quarter turn, -3 to 2.

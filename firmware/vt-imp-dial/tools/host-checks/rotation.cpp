@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
 
     if (argc > 1) for (int step = 0; step < ready_rotation::steps; ++step) for (int page = 0; page < 2; ++page) {
         ready_tilt::begin(ready_rotation::tilt(step));
-        char degrees[8]; std::snprintf(degrees, sizeof(degrees), "%d", ready_rotation::degrees(step));
+        char degrees[8]; std::snprintf(degrees, sizeof(degrees), "%d", ready_rotation::angle(step));
         ready_face::Extras ui; ui.editorTitle = ready_menu::label(ready_menu::Item::Rotation);
         ui.editorValue = degrees; ui.editorHint = "Degrees · turn until upright";
         ready_modes::View modes; modes.restore(ready_modes::kModeFormat | ready_modes::kDefaultMask); modes.firstLoadCheck = false;
