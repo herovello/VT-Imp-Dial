@@ -149,7 +149,7 @@ int main(int argc, char** argv) {
         auto paint = [&](uint16_t old) {
             std::fill(lcd.fb, lcd.fb + 360 * 360, old);
             ready_face::begin(lcd);
-            ready_face::draw(lcd, 40, ReadyLinkStatus::Connected, ready_face::Page(p), "Red", red, false, modes, nullptr, reps, 82, ui);
+            ready_face::draw(lcd, 40, ReadyLinkStatus::Connected, ready_face::Page(p), "Red", red, false, modes, nullptr, reps, 4, ui);
         };
         paint(0x1234);
         std::vector<uint16_t> first(lcd.fb, lcd.fb + 360 * 360);
@@ -171,17 +171,32 @@ int main(int argc, char** argv) {
         const auto draw = [&] {
             lcd.resetStats();
             const auto t = std::chrono::steady_clock::now();
-            ready_face::draw(lcd, 40, ReadyLinkStatus::Connected, ready_face::Page::Ready, "Red", red, false, modes, nullptr, reps, 82, ui);
+            ready_face::draw(lcd, 40, ReadyLinkStatus::Connected, ready_face::Page::Ready, "Red", red, false, modes, nullptr, reps, 4, ui);
             return std::pair<long, double>(lcd.pixelsWritten, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t).count());
         };
         ready_face::begin(lcd);
         const auto full = draw();
+        // Each part of the tilted face against plain trigonometry: the ring must
+        // sit on the glass exactly where turning the picture would put it.
+        if (tilt) {
+            int wrong = 0;
+            for (int g = 0; g < 720; g += 5) {
+                const double a = (g + 0.5) * M_PI / 360, picture = a - tilt * M_PI / 12;
+                const int x = std::lround(179.5 + 163.75 * std::sin(a)), y = std::lround(179.5 - 163.75 * std::cos(a));
+                const int step = (int(std::floor(picture * 360 / M_PI)) + 1440) % 720;
+                if (std::min(std::abs(step - ready_face::arc.lit), 720 - step) < 3 || std::abs(step - ready_face::arc.tick) < 5) continue;
+                const uint16_t want = step < ready_face::arc.lit ? ready_face::arcLitInk.shades[15] : ready_face::arcTrackInk.shades[15];
+                wrong += lcd.fb[y * 360 + x] != want;
+            }
+            CHECK(!wrong, "ring turns with the picture at tilt %d (%d wrong)", tilt * 15, wrong);
+        }
         long most = 0, sum = 0; double time = 0; int n = 0; bool same = true;
         for (int i = 1; i <= 60; ++i) {
             reps.insight.romPermille = 100 + i * 14; reps.insight.leftBar = i % 20; reps.insight.rightBar = (i * 7) % 20;
             reps.load.currentTenthsLb += 7;
             if (i % 20 == 0) ++reps.working;
             ui.repFlash = i % 20 < 5;
+            reps.pendingRep = i % 20 > 14; reps.insight.tickPermille = i < 30 ? 700 : 760; reps.insight.slowing = i > 50;
             const auto cost = draw();
             most = std::max(most, cost.first); sum += cost.first; time += cost.second; ++n;
             if (!tilt || i % 5) continue;
@@ -218,7 +233,7 @@ int main(int argc, char** argv) {
         const uint32_t blue[3] = {0x0055ff, 0x0055ff, 0x0055ff};
         ready_face::begin(lcd);
         ready_face::draw(lcd, 40, ReadyLinkStatus::Connected, page ? ready_face::Page::Ready : ready_face::Page::SettingEditor,
-                         "Blue", blue, false, modes, nullptr, {}, 82, ui);
+                         "Blue", blue, false, modes, nullptr, {}, 4, ui);
         const auto seen = glass(step);
         std::vector<unsigned char> rgb;
         for (int i = 0; i < 360 * 360; ++i) {

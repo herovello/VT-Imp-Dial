@@ -543,6 +543,9 @@ inline const RimTable& rimTable() {
 }
 
 // RC34: arc pixels for one row from the table. Only called while arc.on.
+// Turned: the row is on tilted glass, tiltedArcStart steps clockwise of the picture.
+static int tiltedArcStart = 0;
+template <bool Turned = false>
 inline void arcRow(uint16_t* output, int x, int end, int row) {
     static const Palette white(0xffffff);
     const auto& table = rimTable();
@@ -556,7 +559,9 @@ inline void arcRow(uint16_t* output, int x, int end, int row) {
         const int last = pass ? width-span.first : span.end;
         const uint16_t* c = cells + (pass ? length : 0) - first;
         for (int col = std::max(x,first); col < std::min(end,last); ++col) {
-            const int cell = c[col], step = cell & 1023, edge = cell >> 10;
+            const int cell = c[col], edge = cell >> 10;
+            int step = cell & 1023;
+            if (Turned && (step -= tiltedArcStart) < 0) step += circle;
             uint16_t color;
             if (tick >= 0) {
                 int d = step - tick; if (d < 0) d = -d; if (d > circle/2) d = circle - d;
@@ -1039,6 +1044,83 @@ inline void paintClockDigits(Arduino_GFX& display, uint64_t oldSeconds, bool tim
     if (left<right) paint(display,left,top,right-left,bottom-top,digits,count,false);
 }
 
+// Hand the progress ring to the tilted glass, or take it back. Either change
+// comes with a full repaint, because arc.on or the stall rim changed too.
+static ArcRim tiltedArc;            // What the glass shows now.
+static uint32_t tiltedArcInk = 0;
+static bool tiltedArcShown = false;
+inline void prepareTiltedArc() {
+    if (!ready_tilt::tilt || !arc.on || stallRim) {
+        ready_tilt::ring = {};
+        tiltedArcShown = false;
+        return;
+    }
+    constexpr int circle = ready_clocks::ringSteps;
+    static_assert(circle % ready_rotation::steps == 0, "15 degrees must be a whole number of ring steps");
+    tiltedArcStart = (ready_tilt::tilt * (circle / ready_rotation::steps) + circle) % circle;
+    ready_tilt::ring.row = arcRow<true>;
+    ready_tilt::ring.columns = [](int y, int& first, int& end) {
+        const auto span = rimSpans()[std::min(y,width-1-y)];
+        first = span.first;
+        end = span.end;
+    };
+    ready_tilt::ring.background = rgb565(background);
+    if (!tiltedArcShown) ready_tilt::markAll();  // The first frame brings the whole ring.
+}
+
+// Draw ring steps [start, end) of the picture onto the tilted glass.
+inline void sendTiltedArc(Arduino_GFX& display, int start, int end) {
+    constexpr int circle = ready_clocks::ringSteps, rows = 6;
+    if (end <= start) return;
+    const int length = std::min(end-start,circle);
+    start = ((start+tiltedArcStart) % circle + circle) % circle;
+    const auto& table = rimTable();
+    const auto turn = ready_rotation::turn(ready_tilt::tilt);
+    for (int top = 0; top < width; top += rows) {
+        for (int pass = 0; pass < 2; ++pass) {
+            int left = width, right = 0, firstRow = width, lastRow = 0;
+            for (int row = top; row < top+rows; ++row) {
+                const auto span = rimSpans()[std::min(row,width-1-row)];
+                const int count = span.end-span.first, first = pass ? width-span.end : span.first;
+                if (count <= 0) continue;
+                const int a = table.rowFirstStep[row][pass], b = table.rowLastStep[row][pass];
+                const int low = std::min(a,b), high = std::max(a,b);
+                if (!((high >= start && low < start+length) || low+circle < start+length)) continue;
+                const uint16_t* cells = table.cells+table.rowStart[row]+(pass ? count : 0);
+                const auto hit = [&](int i) { return ((cells[i] & 1023)-start+circle) % circle < length; };
+                int i = 0, j = count;
+                while (i < j && !hit(i)) ++i;
+                while (j > i && !hit(j-1)) --j;
+                if (i == j) continue;
+                left = std::min(left,first+i); right = std::max(right,first+j);
+                firstRow = std::min(firstRow,row); lastRow = row+1;
+            }
+            if (left < right)
+                ready_tilt::sendWindow(display,transferPixels,left,firstRow,right-left,lastRow-firstRow,turn);
+        }
+    }
+}
+
+// Draw what changed on the ring since it was last on the glass.
+inline void updateTiltedArc(Arduino_GFX& display) {
+    if (!ready_tilt::ring.row) return;
+    const auto before = tiltedArc;
+    if (!tiltedArcShown) {
+        // Already sent with the rest of the picture.
+    } else if (before.flash != arc.flash || tiltedArcInk != arcInkRgb) {
+        sendTiltedArc(display,0,ready_clocks::ringSteps);
+    } else {
+        if (!arc.flash) sendTiltedArc(display,std::min(before.lit,arc.lit),std::max(before.lit,arc.lit));
+        if (before.tick != arc.tick) {
+            if (before.tick >= 0) sendTiltedArc(display,before.tick-1,before.tick+2);
+            if (arc.tick >= 0) sendTiltedArc(display,arc.tick-1,arc.tick+2);
+        }
+    }
+    tiltedArc = arc;
+    tiltedArcInk = arcInkRgb;
+    tiltedArcShown = true;
+}
+
 // RC32: repaint only the slice of rim between the old and new ring positions.
 // RC34: with the PSRAM shadow, write just the rim pixels whose steps fall in
 // [start, end), one short row segment at a time. Nothing else is composed, and
@@ -1046,6 +1128,7 @@ inline void paintClockDigits(Arduino_GFX& display, uint64_t oldSeconds, bool tim
 // back to small boxes along the ring.
 inline void paintClockArc(Arduino_GFX& display, int start, int end,
                           const Layer* layers, int count) {
+    if (ready_tilt::ring.row) return;  // updateTiltedArc draws it.
     constexpr int circle=ready_clocks::ringSteps;
     if (end-start>=circle) { start=0; end=circle; }
     start=((start%circle)+circle)%circle;
@@ -1314,6 +1397,7 @@ inline bool dialNumber(const char* str) {
 
 inline void begin(Arduino_GFX&) {
     ready_panel_delta::valid = false;
+    tiltedArcShown = false;
     lastPage = lastTarget = lastStatus = -1;
     lastName.clear();
     lastFeedback = nullptr;
@@ -1496,6 +1580,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     // is diffed against it. Only changed pixels go to the panel, in one burst
     // after the frame is composed, so a new rep appears at once instead of
     // being wiped down the screen six rows at a time.
+    prepareTiltedArc();
     ready_panel_delta::prepare(clock || (page == Page::Ready && !reps.bootStopPending),
                                clock || clockNavigation || page == Page::Ready);
     // Compose all visible text into the same frame as the ring when a scheme
@@ -1964,6 +2049,11 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                               center == Readout::Reps && reps.pendingRep ? secondary : ink);
         if (!changed) paint(display,35,loadVisible ? 119 : 130,290,
                             84,layers+firstDigit,count-firstDigit,showWeightGauge);
+        if (!changed && ready_tilt::tilt) {
+            // Show a new number before composing anything else.
+            ready_panel_delta::flush(display,transferPixels,transferCapacity,132);
+            ready_tilt::send(display,transferPixels,transferCapacity,ready_tilt::numberTop,ready_tilt::numberBottom);
+        }
     }
     if (!changed && sameActiveSet && !lastReps.warmup && !lastReps.working && (reps.warmup || reps.working)) {
         const auto& hint = ready_workout_art::waitingTrainer;
@@ -2041,6 +2131,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     ready_panel_delta::flush(display,transferPixels,transferCapacity,priorityY);
     ready_panel_delta::capture = ready_panel_delta::compare = false;
     ready_tilt::flush(display,transferPixels,transferCapacity);
+    updateTiltedArc(display);
     if (clock) previousClock=ui.clock;
     lastFeedback = feedback;
     lastBatteryLevel = batteryLevel;
