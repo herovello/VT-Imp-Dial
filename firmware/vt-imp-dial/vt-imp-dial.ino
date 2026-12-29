@@ -22,6 +22,7 @@ constexpr uint32_t kSaveDelayMs = 1200;
 Preferences settings;
 ready_battery::Reader battery;
 int batteryPercent = -1;
+int savedBatteryFull = ready_battery::nominalFullMv;  // V1.1: learned full reading, in mV.
 bool storageReady = false;
 bool panelReady = false;
 bool encoderReady = false;
@@ -964,6 +965,8 @@ void setup() {
             targetLb = ready_weight::migrateTarget(settings.getInt("target-grid", 0),
                                                    settings.getInt("target-lb", 0));
         }
+        savedBatteryFull = settings.getInt("batt-full-mv", ready_battery::nominalFullMv);
+        battery.restoreFull(savedBatteryFull);
         quickSteps = settings.getBool("quick-steps", false);
         modeView.showComplications = settings.getBool("show-comp", false);
         savedComplications = modeView.showComplications;
@@ -1446,6 +1449,11 @@ void loop() {
                           reps.source == ready_reps::Source::Idle && !reps.bootStopPending &&
                           reps.voicePrompt != ready_reps::VoicePrompt::Speak &&
                           reps.pickupPrompt != ready_reps::PickupPrompt::Settle;
+    // V1.1: keep the learned full reading. Flash writes wait for a quiet Home screen.
+    if (storageReady && idleHome && savedBatteryFull != int(battery.fullMilliVolts())) {
+        savedBatteryFull = battery.fullMilliVolts();
+        settings.putInt("batt-full-mv", savedBatteryFull);
+    }
     const bool connectionChanged = (status == ReadyLinkStatus::Connected) != (lastStatus == ReadyLinkStatus::Connected);
     const bool newAlert = (reps.voicePrompt == ready_reps::VoicePrompt::Unavailable && reps.voicePrompt != lastReps.voicePrompt) ||
                           (ledStatus == ReadyLedStatus::Failed && ledStatus != lastLedStatus) ||

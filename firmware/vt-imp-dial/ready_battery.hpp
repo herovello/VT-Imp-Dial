@@ -36,8 +36,28 @@ inline int estimatePercent(unsigned railMv) {
     return 100;
 }
 
+// V1.1: a full cell reads differently on each dial (cell, charger cutoff,
+// divider and ADC tolerance), so the reading that counts as 100% is learned.
+// The rail cannot report "charge finished", so a long unbroken spell on USB
+// stands in for it. Empty stays put; the scale above it stretches to fit.
+constexpr unsigned nominalFullMv = 4200;
+constexpr unsigned lowestFullMv = 4000;             // Lower than this is a weak or part-charged cell.
+constexpr uint32_t fullChargeMs = 8u * 3600u * 1000u;
+constexpr uint32_t settleMs = 60000;                // Let the cell settle after unplugging.
+
+inline bool validFull(int mv) { return mv >= int(lowestFullMv) && mv <= int(nominalFullMv); }
+
+inline int calibratedPercent(unsigned mv, unsigned fullMv) {
+    const int percent = estimatePercent(mv), full = estimatePercent(fullMv);
+    if (percent < 0 || full <= 0) return percent;
+    return std::min(100, (percent * 100 + full / 2) / full);
+}
+
 class Reader {
 public:
+    void restoreFull(int mv) { if (validFull(mv)) fullMv_ = mv; }
+    unsigned fullMilliVolts() const { return fullMv_; }
+
     int poll(uint32_t now) {
         if (sampled_ && now - lastPollMs_ < 1000) return reading_;
         sampled_ = true;
@@ -52,12 +72,30 @@ public:
         // The sketch profile routes Serial to native USB CDC. An open port
         // proves host power; a closed port or charger is handled by voltage.
         const int state = Serial ? external : estimatePercent(railMv_);
+        if (state == external) {
+            if (!onUsb_) { onUsb_ = true; usbSinceMs_ = now; longCharge_ = false; }
+            if (now - usbSinceMs_ >= fullChargeMs) longCharge_ = true;
+            settling_ = false;
+            if (longCharge_ && lastCell_ >= 0) lastCell_ = 100;
+        }
         if (state < 0) {
             reading_ = state;
             filteredMv_ = 0;
         } else {
             filteredMv_ = filteredMv_ ? (3 * filteredMv_ + railMv_ + 2) / 4 : railMv_;
-            reading_ = estimatePercent(filteredMv_);
+            if (onUsb_) {  // Just unplugged.
+                onUsb_ = false;
+                settling_ = longCharge_;
+                longCharge_ = false;
+                unpluggedMs_ = now;
+            }
+            if (settling_ && now - unpluggedMs_ >= settleMs) {
+                settling_ = false;
+                const int full = std::min(filteredMv_, nominalFullMv);
+                if (validFull(full)) fullMv_ = full;
+            }
+            reading_ = settling_ && validFull(std::min(filteredMv_, nominalFullMv))
+                           ? 100 : calibratedPercent(filteredMv_, fullMv_);
             if (reading_ >= 0) lastCell_ = reading_;
         }
         return reading_;
@@ -78,6 +116,12 @@ private:
     unsigned filteredMv_ = 0;
     int reading_ = unknown;
     int lastCell_ = unknown;
+    unsigned fullMv_ = nominalFullMv;
+    bool onUsb_ = false;
+    bool longCharge_ = false;
+    bool settling_ = false;
+    uint32_t usbSinceMs_ = 0;
+    uint32_t unpluggedMs_ = 0;
 };
 
 }  // namespace ready_battery
