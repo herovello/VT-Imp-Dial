@@ -909,6 +909,8 @@ void playLanding() {
     auto& lcd = ready_panel::display();
     auto write = [&lcd](int x, int y, int w, int h, uint16_t* pixels) { lcd.draw16bitRGBBitmap(x, y, pixels, w, h); };
     landing::State shown;
+    ready_panel::settle();
+    int lit = 0;
     const uint32_t start = millis();
     bool skipped = false;
     int direction;
@@ -926,6 +928,10 @@ void playLanding() {
         }
         const int frame = std::min<int>(landing::frameCount - 1, elapsed / landing::frameMs);
         shown = landing::show(frame, shown, ready_face::transferPixels, ready_face::transferCapacity, write);
+        if (lit < 256) {  // V1.1: raise the backlight over the first, nearly black frames.
+            lit = std::min(256, (frame + 1) * 64);
+            ready_panel::light(lit);
+        }
         const uint32_t nextFrame = start + uint32_t(frame + 1) * landing::frameMs;
         while (int32_t(nextFrame - millis()) > 0 && !(encoderReady && uxQueueMessagesWaiting(rotary::detail::turns)))
             delay(1);
@@ -944,6 +950,7 @@ void playLanding() {
 }
 
 void setup() {
+    ready_panel::dark();  // V1.1: no light until there is a picture to show.
     Serial.begin(115200);
     storageReady = settings.begin("ready-dial", false);
     if (storageReady) {
@@ -986,6 +993,7 @@ void setup() {
     if (panelReady && !showLanding) {
         ready_face::begin(ready_panel::display());
         drawReady(ReadyLinkStatus::Searching, readyLinkLedStatus(), {});
+        ready_panel::light();
     }
     encoderReady = rotary::begin();
     touchBusReady = touch_retry::begin();
@@ -999,6 +1007,7 @@ void setup() {
         playLanding();
         ready_face::begin(ready_panel::display());
         drawReady(readyLinkStatus(), readyLinkLedStatus(), readyLinkReps());
+        ready_panel::light();  // A skipped landing may not have reached full brightness.
         readyLinkEnablePickup(true);
     }
     if (reviewPrefs.anyVoice()) applyVoiceSetting(true);

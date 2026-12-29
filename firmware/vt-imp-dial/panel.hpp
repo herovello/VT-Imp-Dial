@@ -212,6 +212,8 @@ constexpr uint8_t backlightPin = 47;
 static bool backlightPwm = false;
 static bool sleeping = false;
 static int awakeBrightness = 100;
+static uint32_t clearedAt = 0;
+constexpr uint32_t settleMs = 60;  // About three refreshes.
 
 inline bool writePwm(int percent) {
     return ledcWrite(backlightPin, (percent * 255 + 50) / 100);
@@ -250,23 +252,49 @@ inline bool setRotation(int turns) {
     return true;
 }
 
-inline bool begin(int brightness = 100, int rotation = 0) {
+inline void dark() {
     pinMode(backlightPin, OUTPUT);
     digitalWrite(backlightPin, LOW);
+}
+
+// Clears the panel but leaves the backlight off: lighting it straight after
+// the clear flashed the panel's power-on contents. Draw, then call light().
+inline bool begin(int brightness = 100, int rotation = 0) {
+    dark();
     Arduino_GFX& lcd = display();
     if (!lcd.begin(40000000)) return false;
     setRotation(rotation);
     lcd.fillScreen(0x0000);
+    clearedAt = millis();
     sleeping = false;
     awakeBrightness = brightness;
     backlightPwm = ledcAttach(backlightPin, 5000, 8);
-    if (!backlightPwm || !writePwm(awakeBrightness)) {
+    if (!backlightPwm || !writePwm(0)) {
         if (backlightPwm) ledcDetach(backlightPin);
         backlightPwm = false;
+        dark();
+    }
+    return true;
+}
+
+// Wait until the glass shows the cleared screen instead of what the panel
+// memory held at power-on.
+inline void settle() {
+    while (millis() - clearedAt < settleMs) delay(1);
+}
+
+// Light the first picture after begin(). level is 0-256 of the chosen
+// brightness, so the landing can bring the light up gradually.
+inline void light(int level = 256) {
+    settle();
+    if (backlightPwm && !ledcWrite(backlightPin, (awakeBrightness * 255 * level / 256 + 50) / 100)) {
+        ledcDetach(backlightPin);
+        backlightPwm = false;
+    }
+    if (!backlightPwm) {
         pinMode(backlightPin, OUTPUT);
         digitalWrite(backlightPin, HIGH);
     }
-    return true;
 }
 
 }  // namespace ready_panel
