@@ -8,7 +8,7 @@
 #include "ready_page_art.hpp"
 #include "ready_rep_face_assets.hpp"
 #include "ready_indicator_art.hpp"
-#include "ready_charge_art.hpp"
+#include "ready_battery_art.hpp"
 #include "ready_battery_state.hpp"
 #include "ready_reps.hpp"
 #include "ready_settings_assets.hpp"
@@ -303,7 +303,7 @@ static int lastPage = -1;
 static double lastTarget = -1;
 static bool lastMetric = false;
 static int lastStatus = -1;
-static int lastBatteryPercent = -1;
+static int lastBatteryLevel = -1;
 static bool lastQuickSteps = false;
 static ready_modes::View lastModes;
 static ready_reps::View lastReps;
@@ -762,37 +762,21 @@ struct IndicatorLine {
     }
 };
 
-inline int batteryLayers(int percentage, Layer* layers, int top = 26) {
-    using namespace ready_indicator_art;
-    static const Palette green(0x71ddb1), yellow(0xf4c45e), red(0xff817b), neutral(muted);
-    if (ready_battery::isCharging(percentage)) {
-        // V1: USB power, second frame: yellow bolt, then the last battery reading.
-        const int last = ready_battery::chargingPercent(percentage);
-        const bool lastKnown = last >= 0 && last <= 100;
-        const Palette& color = !lastKnown ? neutral : (last <= 10 ? red : (last <= 30 ? yellow : green));
-        layers[0] = place(battery,pixels,180,top,color);
-        IndicatorLine text{layers+1,top+10};
-        text.add(ready_charge_art::bolt,yellow,0,ready_charge_art::pixels);
-        if (lastKnown) {
-            // "100%" plus the bolt is wider than the battery, so a full reading drops the %.
-            char digits[5];
-            std::snprintf(digits,sizeof(digits),last == 100 ? "%d" : "%d%%",last);
-            int gap = 1;
-            for (const char* p = digits; *p; ++p, gap = 0)
-                text.add(percentDigits[*p == '%' ? 10 : *p-'0'],color,gap);
-        }
-        return 1 + text.center(178);
+// V1.1 Slant battery: a white outline with one to four slanted bars, a red
+// outline when empty, and USB with a yellow bolt on USB power.
+inline int batteryLayers(int level, Layer* layers, int centerX, int top, const ready_battery_art::Set& art) {
+    using ready_battery_art::pixels;
+    static const Palette green(0x71ddb1), yellow(0xf4c45e), red(0xff5a52), white(0xf1f4ea), neutral(muted);
+    const bool usb = level == ready_battery::external;
+    layers[0] = place(art.outline,pixels,centerX,top,level == 0 ? red : usb || ready_battery::isLevel(level) ? white : neutral);
+    if (usb) {
+        layers[1] = place(art.usb,pixels,centerX,top,white);
+        layers[2] = place(art.bolt,pixels,centerX,top,yellow);
+        return 3;
     }
-    const bool known = percentage >= 0 && percentage <= 100;
-    const Palette& color = !known ? neutral : (percentage <= 10 ? red : (percentage <= 30 ? yellow : green));
-    layers[0] = place(battery,pixels,180,top,color);
-    IndicatorLine text{layers+1,top+10};
-    if (known) {
-        char digits[5];
-        std::snprintf(digits,sizeof(digits),"%d%%",percentage);
-        for (const char* p = digits; *p; ++p) text.add(percentDigits[*p == '%' ? 10 : *p-'0'],color);
-    } else text.add(percentage == -2 ? usb : unknown,color);
-    return 1 + text.center(178);
+    if (level < 1 || !ready_battery::isLevel(level)) return 1;
+    layers[1] = place(art.bars[level-1],pixels,centerX,top,level == 1 ? yellow : green);
+    return 2;
 }
 
 inline bool showsLoad(const ready_reps::View& reps) {
@@ -1338,7 +1322,7 @@ inline void begin(Arduino_GFX&) {
 inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                  Page page, const char* schemeName, const uint32_t* colors,
                  bool quickSteps, const ready_modes::View& modes,
-                 const char* feedbackText = nullptr, const ready_reps::View& trainerReps = {}, int batteryPercent = -1, const Extras& ui = {}) {
+                 const char* feedbackText = nullptr, const ready_reps::View& trainerReps = {}, int batteryLevel = -1, const Extras& ui = {}) {
     static const Palette ink(white), secondary(muted), offline(0xe9c985);
     // RC31: a pending rep (top of the movement, not yet confirmed by the
     // trainer) is shown as the next working number in grey, as in Phoenix.
@@ -1419,7 +1403,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     const bool rampChanged = loadVisible && reps.insight.ramping != lastReps.insight.ramping;
     const bool loadChanged = liveChanged || detailChanged || captionChanged || rampChanged;
     const bool firstWorkingCredit = loadVisible && !lastReps.working && reps.working;
-    const bool batteryChanged = batteryPercent != lastBatteryPercent;
+    const bool batteryChanged = batteryLevel != lastBatteryLevel;
     const bool modeWithOption = modes.showComplications && modeOption(modes) != Action::None &&
                                 (!counting || reps.phase == ready_reps::Phase::Active);
     const bool compactOption = page == Page::Ready && !counting && !returning && !reps.bootStopPending &&
@@ -1550,7 +1534,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         } else if (balorFace) {
             // RC37: the poster carries the title and labels; only the footer is live.
         // RC37: one live footer: save feedback first, else connection and battery.
-        static const Palette green(0x71ddb1), yellow(0xf4c45e), red(0xff817b), warn(0xe9c985);
+        static const Palette warn(0xe9c985);
         if (feedback) {
             const char* text = feedback == &ready_led_art::notSaved ? "Not saved" :
                                feedback == &ready_led_art::waiting ? "Waiting for trainer" : "LED send failed";
@@ -1559,20 +1543,11 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
             const char* link = status == ReadyLinkStatus::Connected ? "Connected" :
                                status == ReadyLinkStatus::Connecting ? "Connecting" :
                                status == ReadyLinkStatus::Unavailable ? "Unavailable" : "Searching";
-            char power[16];
-            const bool charging = ready_battery::isCharging(batteryPercent);  // V1
-            const int level = charging ? ready_battery::chargingPercent(batteryPercent) : batteryPercent;
-            const bool known = level >= 0 && level <= 100;
-            if (charging) {
-                if (known) std::snprintf(power,sizeof(power),"Charging %d%%",level);
-                else std::snprintf(power,sizeof(power),"Charging");
-            } else if (known) std::snprintf(power,sizeof(power),"%d%%",batteryPercent);
-            else std::snprintf(power,sizeof(power),"%s",batteryPercent == -2 ? "USB" : "--");
-            const Palette& powerInk = !known ? secondary : level <= 10 ? red : level <= 30 ? yellow : green;
-            const auto a = fitLine(link,false,140), b = fitLine(power,false,charging ? 100 : 50);
-            const int left = 180-(a.width+6+b.width)/2;
+            const auto& icon = ready_battery_art::small;  // V1.1
+            const auto a = fitLine(link,false,140);
+            const int left = 180-(a.width+6+icon.outline.width)/2;
             count+=putRun(layers+count,link,a,left,balorFooterY,false,status == ReadyLinkStatus::Unavailable ? warn : secondary);
-            count+=putRun(layers+count,power,b,left+a.width+6,balorFooterY,false,powerInk);
+            count+=batteryLayers(batteryLevel,layers+count,left+a.width+6+icon.outline.width/2,balorFooterY-icon.outline.height/2,icon);
         }
         } else {
             const bool editing = page == Page::ModeVisibility;
@@ -1955,7 +1930,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     if (!balorFace && (changed || batteryChanged || clockTicks)) {
         const int first = count;
         const int batteryTop = showWeightGauge ? 39 : 26;
-        count += batteryLayers(batteryPercent,layers+count,batteryTop);
+        count += batteryLayers(batteryLevel,layers+count,180,batteryTop,ready_battery_art::large);
         if (!changed && batteryChanged) paint(display,155,batteryTop,50,21,layers+first,count-first,true);
     }
     // The upper line is the live value. The lower line is a TUT result, an
@@ -2068,7 +2043,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     ready_tilt::flush(display,transferPixels,transferCapacity);
     if (clock) previousClock=ui.clock;
     lastFeedback = feedback;
-    lastBatteryPercent = batteryPercent;
+    lastBatteryLevel = batteryLevel;
     lastStatus = static_cast<int>(status);
     lastTarget = weight;
     lastMetric = ui.metric;

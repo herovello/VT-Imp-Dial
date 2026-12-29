@@ -21,8 +21,7 @@ constexpr uint32_t kSaveDelayMs = 1200;
 
 Preferences settings;
 ready_battery::Reader battery;
-int batteryPercent = -1;
-int savedBatteryFull = ready_battery::nominalFullMv;  // V1.1: learned full reading, in mV.
+int batteryLevel = -1;
 bool storageReady = false;
 bool panelReady = false;
 bool encoderReady = false;
@@ -557,7 +556,7 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
     ui.stallFlash = stallFlashVisible;
     ui.stallSeconds = reviewPrefs.stallSeconds;
     ready_face::draw(ready_panel::display(), targetLb, status, page, name, colors,
-                     quickSteps, modeView, feedback, reps, batteryPercent, ui);
+                     quickSteps, modeView, feedback, reps, batteryLevel, ui);
     if (isClockPage()) clockStateOnScreen=ui.clock.state;
 }
 
@@ -970,8 +969,6 @@ void setup() {
             targetLb = ready_weight::migrateTarget(settings.getInt("target-grid", 0),
                                                    settings.getInt("target-lb", 0));
         }
-        savedBatteryFull = settings.getInt("batt-full-mv", ready_battery::nominalFullMv);
-        battery.restoreFull(savedBatteryFull);
         quickSteps = settings.getBool("quick-steps", false);
         modeView.showComplications = settings.getBool("show-comp", false);
         savedComplications = modeView.showComplications;
@@ -1088,9 +1085,8 @@ void loop() {
     advanceClocks(millis());
     ready_audio::service(millis());
     const bool wasAsleep = ready_panel::sleeping;
-    const int lastBattery = batteryPercent;
-    battery.poll(millis());
-    batteryPercent = battery.shown(millis());  // V1: alternates USB and the charging bolt
+    const int lastBattery = batteryLevel;
+    batteryLevel = battery.poll(millis());  // V1.1: a stage, not a percentage
     const double oldTarget = targetLb;
     const int oldEchoLevel = modeView.echoLevel;
     const auto oldPage = page;
@@ -1454,11 +1450,6 @@ void loop() {
                           reps.source == ready_reps::Source::Idle && !reps.bootStopPending &&
                           reps.voicePrompt != ready_reps::VoicePrompt::Speak &&
                           reps.pickupPrompt != ready_reps::PickupPrompt::Settle;
-    // V1.1: keep the learned full reading. Flash writes wait for a quiet Home screen.
-    if (storageReady && idleHome && savedBatteryFull != int(battery.fullMilliVolts())) {
-        savedBatteryFull = battery.fullMilliVolts();
-        settings.putInt("batt-full-mv", savedBatteryFull);
-    }
     const bool connectionChanged = (status == ReadyLinkStatus::Connected) != (lastStatus == ReadyLinkStatus::Connected);
     const bool newAlert = (reps.voicePrompt == ready_reps::VoicePrompt::Unavailable && reps.voicePrompt != lastReps.voicePrompt) ||
                           (ledStatus == ReadyLedStatus::Failed && ledStatus != lastLedStatus) ||
@@ -1478,7 +1469,7 @@ void loop() {
         ready_panel::setSleeping(false);
     } else if (!ready_panel::sleeping &&
                (clockFrame || refreshBluetooth || wasInspecting != inspectConnection || changed || reps.load != lastReps.load ||
-                lastBattery != batteryPercent)) {
+                lastBattery != batteryLevel)) {
         const uint32_t frameStartUs = micros();
         drawReady(status, ledStatus, reps);
         const bool counting = reps.source != ready_reps::Source::Idle && !reps.returningToDeck();

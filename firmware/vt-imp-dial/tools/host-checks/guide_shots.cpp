@@ -51,7 +51,7 @@ struct Scene {
     ready_reps::View reps;
     ready_face::Extras ui;
     const char* feedback = nullptr;
-    int battery = 82;
+    int battery = 4;
 };
 
 static Scene base(int mode = ready_modes::kOldSchool, bool shortcut = true) {
@@ -446,8 +446,8 @@ int main() {
         Scene d = base(); d.page = ready_face::Page::MachineDiagnostics; shot("diagnostics", d);
     }
 
-    // Charging
-    { Scene s = base(); s.battery = -2; shot("charge-usb", s); s.battery = ready_battery::charging + 82; shot("charge-82", s); }
+    // Battery stages and USB
+    { Scene s = base(); s.battery = ready_battery::external; shot("battery-usb", s); s.battery = 2; shot("battery-2", s); s.battery = 1; shot("battery-1", s); s.battery = 0; shot("battery-0", s); }
 
     // Fiendish Theme
     ready_modes::setFiendishTheme(true);
