@@ -1,8 +1,31 @@
 # VT Imp Dial reference manual and release notes
 
-This is the full manual for the dial firmware, with the release notes for every build. For the short version, see the [README](../README.md) and the [illustrated guide](https://herovello.github.io/VT-Imp-Dial/guide/). **Settings → Firmware version** shows the installed release (**V1**). The firmware installs over USB, from the [web installer](https://herovello.github.io/VT-Imp-Dial/install/) or the Mac script below. The trainer connects over Bluetooth. Wi-Fi is never used.
+This is the full manual for the dial firmware, with the release notes for every build. For the short version, see the [README](../README.md) and the [illustrated guide](https://herovello.github.io/VT-Imp-Dial/guide/). **Settings → Firmware version** shows the installed release (**V1.1**). The firmware installs over USB, from the [web installer](https://herovello.github.io/VT-Imp-Dial/install/) or the Mac script below. The trainer connects over Bluetooth. Wi-Fi is never used.
 
-## What changed in V1
+## What changed in V1.1
+
+V1.1 adds your own LED colors and a Screen rotation setting, makes rep counts and rep vibration clearer, renames three Fiendish Theme modes, replaces the battery percentage with bars, and fixes a cut-off label and a flash at power-on. Settings saved by V1 carry over, and the speaker chip does not need updating.
+
+1. **New Fiendish Theme names.** With **Settings → Fiendish Theme** on, Old School is now **Ironforged** (was Iron), TUT is **Chainbound** (was Chained Up) and Echo is **Retribution** (was Sync). Balor Mode, Descent and Fury keep their names, and so do the usual names with the theme off. Only the names change: your selected mode, saved settings and training are the same.
+2. **Screen rotation.** **Settings → Screen rotation** (0 to 345 degrees, in 15 degree steps) turns the picture so you can mount the dial with the cable pointing any way. Turn the ring until it reads upright, then tap **Apply**. Taps and swipes turn with the picture, and the ring keeps its direction.
+3. **Echo shortcut.** The **Eccentric** label in the mode shortcut now shows in full instead of losing its last letter.
+4. **New battery picture.** The battery shows one to four slanted bars instead of a percentage: four at about 80% and up, three from 55%, two from 30%, one yellow bar from 10%, and a red outline below that. A percentage worked out from voltage looked more exact than it was, and could stop at 89% on a full battery. On USB power the battery shows **USB** and a yellow bolt the whole time it is plugged in, because the dial cannot read the battery over USB or tell charging from full. Unplug it to see the bars.
+5. **No flash at power-on.** The backlight now stays off until the first picture is ready, then comes up with the landing animation. Before, it came on as soon as the screen was cleared, which could flash what the panel held at power-on.
+6. **New LED colors.** **Settings → LED color** adds **RGB**, which steps the trainer's lights through seven colors while no set is running, like Phoenix's hidden Disco Mode. With Fiendish Theme on, RGB is called **Tiamat**. **Blue** is now a deep navy shade.
+7. **Your own LED color.** **Custom**, at the end of the LED color list, makes a color on the dial. Choose **Steady** for one color or **Rotating** for three that the trainer steps through, turn around the rainbow ring to pick each color, then pick its shade.
+8. **Clearer rep counts.** The ring no longer lights up all the way round for half a second when a rep counts. It keeps following your cables, and the number is the signal. The number also changes only once: it appears in white as you reach the top, instead of grey first and white when the trainer counts it. If the trainer doesn't count the rep, it drops back. The TUT target cue also leaves the ring alone; it shows its message and buzzes. Your **Rep reminder** still lights the ring once.
+9. **Quicker rep vibration.** **Rep beats** is now a short tap at the top of the rep, as the number appears, instead of a three-quarter-second buzz when the trainer counts it near the bottom. On fast reps the old buzz ran into the next rep. If the trainer then doesn't count that rep, you will have felt a tap for it. The long buzz is kept for the slowing-down warning.
+
+### First check for V1.1
+
+1. Install and confirm **V1.1** under **Settings → Firmware version**.
+2. Turn **Settings → Fiendish Theme** on and check **Ironforged**, **Chainbound** and **Retribution** on the picker and on Ready, with **Mode shortcut** on.
+3. Try each **Settings → Screen rotation** setting: the picture fills the screen, and **Back** and **Apply** respond where they are drawn.
+4. Check the battery shows bars when unplugged, and **USB** with a bolt when plugged in.
+5. Turn the dial off and on: the screen stays dark, then the landing animation fades in without a flash.
+6. Do a light set: the number counts each rep and the ring only follows your cables. With **Rep beats** on, one short tap comes with each number.
+
+<details><summary>What changed in V1</summary>
 
 V1 is the first public release. It is RC36 plus an optional Fiendish Theme with Balor artwork, a landing screen, rep counts on the beat and a Speaker Bluetooth switch and a USB charging indicator. Rep counting, set start and stop, resistance and Bluetooth timing are unchanged. Settings saved by RC36 carry over.
 
@@ -17,7 +40,7 @@ V1 is the first public release. It is RC36 plus an optional Fiendish Theme with 
 
 The animation adds about 334 KB and the Balor art about 56 KB to the firmware (1.94 MB of the 3.1 MB app space).
 
-### First check for V1
+**First check for V1**
 
 1. Install and confirm **V1** under **Settings → Firmware version**. The landing animation plays on the restart after the install.
 2. Open the mode picker and turn to TUT Beast Mode, then past it both ways. It should look like every other mode.
@@ -26,6 +49,8 @@ The animation adds about 334 KB and the Balor art about 56 KB to the firmware (1
 5. Do a light Balor Mode set and watch the head stay put through the warmups and the first working reps.
 6. Turn **Settings → Landing screen** off, power-cycle, and check it goes straight to Home.
 7. Unplug USB for a minute, then plug it back in and check the battery alternates between **USB** and the bolt with your percentage.
+
+</details>
 
 <details><summary>What changed in RC36</summary>
 
@@ -85,7 +110,7 @@ RC34 is RC33 made fast again, plus Phoenix-style speed loss, Stop at top, simple
 1. **Set screen speed is back.** RC33 slowed the rep number to about 150 ms (RC32: about 10 ms). The ring was redrawn in 72 boxes on every rep, the tick and the flash each repainted the whole ring, and the range arc and bars added 10 extra frames a second. RC34 looks up every rim pixel in a table built once, redraws only the ring pixels that change, moves the tick by repainting just its old and new spot, updates the arc and bars together with the load line (at most 5 times a second, and only when they visibly move), and starts the rep flash on the frame after the new number. In bench tests the rep frame now costs about the same as RC32's.
 2. **Speed loss, as Phoenix measures it.** Each counted rep's average lifting speed is compared with the first rep at full weight (ramp-up reps never count as the reference). At **20%** slower the ring turns red and the dial buzzes once. RC33 used 35% against peak speed, so the 10% drop in your 5 lb set never triggered.
 3. **Speed auto-end (on by default).** Two counted reps in a row at 20% or more end the set with the normal stop, as in Phoenix. Turn it off in **Training → Speed auto-end**; you still get the red ring and one buzz.
-4. **Stop at top.** **Training → Stop at top** is one dial: Off, or a rep target from 1 to 99. When that rep's grey number appears at the top, the dial counts it and sends the normal stop, so the weight releases at the top instead of after lowering. If Speed auto-end ends a set while Stop at top is on, the rep showing at the top is counted too. The trainer stays in unlimited reps. It does nothing in Echo and Eccentric Only. **Try it first at a light weight from full extension** before relying on it.
+4. **Stop at top.** **Training → Stop at top** is one dial: Off, or a rep target from 1 to 99. When that rep's number appears at the top, the dial counts it and sends the normal stop, so the weight releases at the top instead of after lowering. If Speed auto-end ends a set while Stop at top is on, the rep showing at the top is counted too. The trainer stays in unlimited reps. It does nothing in Echo and Eccentric Only. **Try it first at a light weight from full extension** before relying on it.
 5. **The tick locks to the trainer.** The trainer flags the moment a rep has gone high enough to count (the top-ready signal). The white tick now sits at the median height of the last three reps where that flag appeared. The report shows that height and how many reps had it.
 6. **Timer ring.** The circling light is gone. The lit part is your LED colour, and the unlit track is the same colour at about 20% instead of charcoal. The set-screen ring and rest ring use the same colours (amber for a short rep, red for speed loss).
 7. **Stopwatch ring.** The Stopwatch ring fills once a minute, starting at 12 o'clock, in the same colours.
@@ -218,7 +243,7 @@ Home opens at **Ready**, with the middle of the three bottom dots lit. The right
 | From idle Home | Page | Controls in dial order |
 | --- | --- | --- |
 | Swipe right | Training (left dot) | Mode shortcut, Rep beats, Rep counter, Rep reminder, Set summary, Speed auto-end, Stall stop, Start countdown, Stop at top, Timer & stopwatch, Training modes, TUT target cue, Voice control |
-| Swipe left | Settings (right dot) | Bluetooth, Brightness, Firmware version, LED color, Machine diagnostics, Screen sleep, Speaker, Vibration, Weight ticks, Weight turning, Weight units |
+| Swipe left | Settings (right dot) | Bluetooth, Brightness, Firmware version, LED color, Machine diagnostics, Screen rotation, Screen sleep, Speaker, Vibration, Weight ticks, Weight turning, Weight units |
 
 Turn the ring or swipe vertically to browse the three visible rows. Tap the highlighted row to open it or switch its value. From the list, swipe back toward Home. Tap the connection header on any main page to reach Bluetooth.
 
@@ -343,15 +368,16 @@ Clockwise selects the next higher mark. Counterclockwise selects the next lower 
 
 The stall timer starts once filtered movement qualifies or the trainer reports a qualifying deload on a non-Echo working set. The elapsed time from first slowing down can therefore exceed the selected duration. The knob polls the trainer and requires a fresh change in the deload flag. A flag left over from a prior set or a normal Echo deload alone does not start the timer. Reracking still has its own roughly 2.5-second timer.
 
-Per rep is a trainer-controlled adjustment in kilograms. The TUT target cue and Summary keep comparing measured load with the starting weight you selected. Actual resistance depends on the mode and movement. The flash appears on the knob. The deck keeps its saved LED scheme. [Vitruvian progression and regression](https://knowledge.vitruvianform.com/support/the-training-modes-explained) · [Phoenix packet factory](https://github.com/9thLevelSoftware/Project-Phoenix-MP/blob/86dff642/shared/src/commonMain/kotlin/com/devil/phoenixproject/util/BlePacketFactory.kt) · [Phoenix stall handling](https://github.com/9thLevelSoftware/Project-Phoenix-MP/pull/654)
+Per rep is a trainer-controlled adjustment in kilograms. The TUT target cue and Summary keep comparing measured load with the starting weight you selected. Actual resistance depends on the mode and movement. The cue appears on the knob. The deck keeps its saved LED scheme. [Vitruvian progression and regression](https://knowledge.vitruvianform.com/support/the-training-modes-explained) · [Phoenix packet factory](https://github.com/9thLevelSoftware/Project-Phoenix-MP/blob/86dff642/shared/src/commonMain/kotlin/com/devil/phoenixproject/util/BlePacketFactory.kt) · [Phoenix stall handling](https://github.com/9thLevelSoftware/Project-Phoenix-MP/pull/654)
 
 ### Saved settings and set timing
 
 | Setting | Operation |
 | --- | --- |
 | Firmware version | Shows the installed knob firmware version. Tap to open the read-only page, then tap Back to return to Settings. |
-| Fiendish Theme | Off by default (V1). On: Iron, Chained Up, Balor Mode, Sync, Descent and Fury replace Old School, TUT, TUT Beast Mode, Echo, Eccentric Only and Pump wherever a mode name shows, with the Balor poster on the picker and the tinted Balor head on Ready and during sets. Settings and trainer behaviour do not change. |
+| Fiendish Theme | Off by default (V1). On: Ironforged, Chainbound, Balor Mode, Retribution, Descent and Fury replace Old School, TUT, TUT Beast Mode, Echo, Eccentric Only and Pump wherever a mode name shows, with the Balor poster on the picker and the tinted Balor head on Ready and during sets. Settings and trainer behaviour do not change. |
 | Landing screen | On by default (V1). On: the 2-second Imp Dial animation at power-on while Bluetooth starts; a tap or knob turn skips it. Off: straight to Home. |
+| Screen rotation | 0 to 345 degrees clockwise in 15 degree steps. Default 0 (Normal). 0, 90, 180 and 270 draw at full speed with sharp text. Other angles are worked out by the dial, so they draw a little slower and slightly softer. Turn the ring until the picture reads upright for the way the dial is mounted, then tap Apply. Taps and swipes turn with the picture, and the ring keeps its direction. Back restores the saved rotation. |
 | Screen sleep | Off, 30 seconds, 1 minute, 2 minutes or 5 minutes. Default 1 minute. Turn to select and tap Apply. The backlight sleeps on idle Ready. Training, Settings, workouts, stop recovery and post-set pages stay visible. |
 | Set summary | On by default, 30 seconds. Shows trainer-credited working reps, with measured target results for TUT and TUT Beast or peak working load for Echo. |
 | Rest timer | On by default, 90 seconds. Set its switch and duration independently from the summary. Both duration dials run from 15 seconds to 10 minutes in 15-second steps. Turning the ring on the live Rest page changes only the current break. |
@@ -360,7 +386,7 @@ Per rep is a trainer-controlled adjustment in kilograms. The TUT target cue and 
 | Timer & stopwatch | Show or hide Timer and Stopwatch individually. Both are shown on new installations. Each inherits the previous shared setting on upgrade. |
 | Weight ticks | On by default. Shows segmented ticks around the Ready weight selector, independent of Mode shortcut. Off gives the weight selector the plain rim. |
 | Voice control | Independent Voice start, Voice stop and Clock voice switches. Enable each one you want. On upgrade, an enabled RC22 voice switch enables both set commands. Clock voice starts off. |
-| Rep beats | On by default. A 750 ms buzz accompanies each new working count. Warmups and duplicate counts stay quiet. A delayed batch of credits gives one current buzz. A simultaneous reminder or TUT target cue takes priority. Vibration is the master switch. Test previews the same rep buzz. |
+| Rep beats | On by default. A short tap at the top of each working rep, when its number appears, including a rep the trainer then does not count. A rep that did not show at the top taps when the trainer counts it. Warmups and duplicate counts stay quiet. A delayed batch of credits gives one tap. A tap waits up to 0.4 seconds for a rep reminder, TUT target or speed loss buzz to finish, then is skipped. Vibration is the master switch. Test previews the same tap. |
 | TUT target cue | On by default. During TUT and TUT Beast Mode, the visual cue follows the per-cable target selected for that set. Each working rep can cue once. |
 | Vibration | On by default. Turn it off for visual-only cues. When enabled, the knob requests a buzz for the rep reminder, TUT target cue and end of the rest countdown, as well as an optional stall stop. Tap **Test** in this editor to check the motor offline. |
 
@@ -427,6 +453,12 @@ The five weight-selected modes each send one acknowledged 96-byte activation com
 ## Match the lighting
 
 In Phoenix, the current user’s scheme is under **Profile → Preferences → LED**. The knob keeps its own choice by name. On Ready, swipe left, select **LED color** and turn the dial to preview the available schemes. **Back** discards the preview. **Apply** saves the selected scheme, colors the ring, and queues the same three colors and brightness for the trainer. Both buttons return to Settings. **None** turns off the deck lighting and the decorative colored rim. The optional weight gauge uses a neutral highlight when the LED scheme is None. A multicolor preset appears as three sectors around the dial.
+
+**Blue** is a deep navy shade rather than Phoenix's lighter blue. **RGB** and **Custom** are the dial's own, not Phoenix presets. **RGB**, shown as **Tiamat** with Fiendish Theme on, copies Phoenix's hidden Disco Mode: the trainer steps through Blue, Green, Teal, Yellow, Pink, Red and Purple, 300 ms apart. The dial sends a color only while no set is starting, running or stopping, and pauses as soon as the cables leave their resting place, so the trainer keeps whichever color was showing until the cables are at rest again. The dial's own ring stays red, green and blue. After three failed sends in a row it stops and shows **LED send failed**.
+
+**Custom**, last in the list, is a color you make on the dial. **Choose** opens it: pick **Steady** or **Rotating**, then a color from 36 around the ring and one of 21 shades from dark to white. Rotating asks for three colors and ends with a preview where a tap changes one of them. The dial sends the three colors once and the trainer rotates through them at its own pace; Steady sends the same color three times. LEDs cannot show a dark color, only a dim one, so the darkest shade is a quarter of full brightness. To change a saved Custom color, turn to it and tap its name.
+
+To add a color to the list itself, add a line with a name, three RGB values and a brightness to `ready_led_colors.hpp` and install again.
 
 The knob reapplies the saved preset when it reconnects to this trainer. Changes made later in the phone app can be matched by selecting the new preset on the knob. **Waiting for trainer** indicates a pending LED command. If the screen says **LED send failed**, reconnect or select the same scheme and tap **Apply** to retry. A successful Bluetooth send and the observed colors on the physical deck are separate checks.
 

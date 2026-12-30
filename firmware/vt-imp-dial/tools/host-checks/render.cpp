@@ -32,13 +32,7 @@ struct Led { const char* name; uint32_t visible[3]; bool any; };
 static Led led(const char* name) {
     Led out{name, {}, false};
     for (const auto& s : led_presets::schemes) if (!std::strcmp(s.name, name)) {
-        for (int i = 0; i < 3; ++i) {
-            for (int shift = 0; shift <= 16; shift += 8) {
-                const uint32_t c = (s.rgb[i] >> shift) & 0xff;
-                out.visible[i] |= uint32_t(c * s.brightness + 0.5f) << shift;
-            }
-        }
-        out.any = out.visible[0] || out.visible[1] || out.visible[2];
+        out.any = led_presets::screenColors(s, out.visible);
     }
     return out;
 }
@@ -51,7 +45,7 @@ struct Scene {
     ready_modes::View modes;
     ready_reps::View reps;
     ready_face::Extras ui;
-    int battery = 82;
+    int battery = 4;
 };
 
 static void draw(const Scene& s) {
@@ -164,8 +158,9 @@ static void fiendishTheme() {
         for (int id = 0; id < ready_modes::kCount; ++id) {
             const char* n = ready_modes::name(id);
             const int width = ready_face::fitLine(n, true, 999).width;
-            const auto fit = ready_face::fitLine(n, true, 106);
-            CHECK(fit.width == width || std::strchr(n, ' '), "%s fits the mode cell (%d px)", n, width);
+            const int regular = ready_face::fitLine(n, false, 999).width;
+            CHECK(width <= ready_face::modeNameWidth || std::strchr(n, ' ') || regular <= ready_face::modeNameWidth,
+                  "%s fits the mode cell (%d px bold, %d px regular)", n, width, regular);
         }
         Scene pk = picker; pk.ui.balorArt = true; pk.modes.cursor = ready_modes::kTutBeast;
         fresh(pk); save(std::string("theme-") + tag + "-picker-balor");
@@ -193,6 +188,9 @@ static void fiendishTheme() {
             }
         }
     }
+    // Both labels beside the mode name show in full.
+    for (const char* label : {"Per rep", "Eccentric"})
+        CHECK(!*ready_face::fitLine(label, false, ready_face::modeOptionWidth).end, "%s is not cut off", label);
     // Live toggle: the picker poster appears without leaving the page.
     ready_modes::setFiendishTheme(false);
     Scene pk = picker; pk.ui.balorArt = true; pk.modes.cursor = ready_modes::kTutBeast; fresh(pk);
@@ -202,37 +200,37 @@ static void fiendishTheme() {
     ready_modes::setFiendishTheme(false);
 }
 
-// V1: on USB, the battery alternates USB with a bolt and the last reading.
-static void chargingIndicator() {
-    using ready_battery::charging;
+// V1.1: Slant battery. Bars on battery, USB and a bolt when plugged in.
+static void slantBattery() {
+    auto near = [](uint16_t px, int r, int g, int b) {
+        return std::abs((px >> 11) - (r >> 3)) < 3 && std::abs(((px >> 5) & 63) - (g >> 2)) < 5 && std::abs((px & 31) - (b >> 3)) < 3;
+    };
     Scene s = balorReady(true, 2); s.modes.selected = ready_modes::kTut;
-    s.battery = -2; fresh(s); save("charge-usb");
-    struct Frame { int value; const char* name; };
-    const Frame frames[] = {{charging + 82, "charge-82"}, {charging + 100, "charge-100"},
-                            {charging + 9, "charge-9"}, {ready_battery::chargingUnknown, "charge-unknown"}};
+    s.battery = ready_battery::unknown; fresh(s); save("battery-unknown");
+    const struct { int level; const char* name; } frames[] = {
+        {4, "battery-4"}, {3, "battery-3"}, {2, "battery-2"}, {1, "battery-1"}, {0, "battery-0"}, {ready_battery::external, "battery-usb"}};
+    int lastGreen = 1 << 30;
     for (const auto& f : frames) {
-        s.battery = -2; draw(s);
-        lcd.resetStats(); s.battery = f.value; draw(s); save(f.name);
+        lcd.resetStats(); s.battery = f.level; draw(s); save(f.name);
         CHECK(lcd.pixelsWritten > 0 && lcd.pixelsWritten <= 50*21 && lcd.minY >= 39 && lcd.maxY < 60,
               "%s is a small battery-only redraw (%ld px, rows %d-%d)", f.name, lcd.pixelsWritten, lcd.minY, lcd.maxY);
-        // Bolt is yellow, left part of the battery.
-        int yellow = 0;
-        for (int y = 40; y < 60; ++y) for (int x = 158; x < 200; ++x) {
+        int green = 0, yellow = 0, red = 0;
+        for (int y = 39; y < 60; ++y) for (int x = 155; x < 205; ++x) {
             const uint16_t px = lcd.fb[y*360+x];
-            if ((px >> 11) > 26 && ((px >> 5) & 63) > 40 && (px & 31) < 16) ++yellow;
+            green += near(px, 0x71, 0xdd, 0xb1); yellow += near(px, 0xf4, 0xc4, 0x5e); red += near(px, 0xff, 0x5a, 0x52);
         }
-        CHECK(yellow >= 5, "%s draws the bolt (%d px)", f.name, yellow);
+        CHECK(f.level >= 2 ? green > 100 && green < lastGreen : green == 0, "%s green bars (%d px)", f.name, green);
+        CHECK((f.level == 1 || f.level == ready_battery::external) == (yellow > 5), "%s yellow (%d px)", f.name, yellow);
+        CHECK((f.level == 0) == (red > 50), "%s red (%d px)", f.name, red);
+        if (f.level >= 2) lastGreen = green;
+        std::vector<uint16_t> partial(lcd.fb, lcd.fb + 360*360); fresh(s);
+        CHECK(std::memcmp(partial.data(), lcd.fb, partial.size()*2) == 0, "%s small redraw matches a full one", f.name);
     }
-    CHECK(ready_battery::isCharging(charging + 82) && !ready_battery::isCharging(82) && !ready_battery::isCharging(-2), "charging code");
-    // Back to USB: the same small region.
-    lcd.resetStats(); s.battery = -2; draw(s);
-    CHECK(lcd.pixelsWritten <= 50*21, "back to USB small redraw (%ld px)", lcd.pixelsWritten);
-    // During a set the alternation keeps to the battery box.
     // Balor picker footer (theme on).
     ready_modes::setFiendishTheme(true);
     Scene pk = balorReady(true); pk.page = ready_face::Page::ModePicker; pk.modes.cursor = ready_modes::kTutBeast;
-    pk.battery = -2; fresh(pk); save("charge-footer-usb");
-    pk.battery = charging + 82; draw(pk); save("charge-footer-82");
+    fresh(pk);
+    for (const auto& f : frames) { pk.battery = f.level; draw(pk); save((std::string("footer-") + f.name).c_str()); }
 }
 
 int main() {
@@ -241,7 +239,7 @@ int main() {
     CHECK(!std::strcmp(ready_modes::name(ready_modes::kTutBeast), "TUT Beast Mode"), "display name back to TUT Beast Mode");
     {
         const char* plain[] = {"Old School", "TUT", "Echo", "Pump", "Eccentric Only", "TUT Beast Mode"};
-        const char* themed[] = {"Iron", "Chained Up", "Sync", "Fury", "Descent", "Balor Mode"};
+        const char* themed[] = {"Ironforged", "Chainbound", "Retribution", "Fury", "Descent", "Balor Mode"};
         for (int id = 0; id < ready_modes::kCount; ++id) {
             ready_modes::setFiendishTheme(false);
             CHECK(!std::strcmp(ready_modes::name(id), plain[id]), "plain name %d", id);
@@ -320,10 +318,10 @@ int main() {
         double err = 0;
         if (sameAs("ref-picker.ppm", err)) { std::printf("picker vs Balor-Picker-360.png: mean abs error %.2f\n", err); CHECK(err < 12, "close to preview (%.2f)", err); }
         // Footer refresh: battery, status, longer and shorter strings.
-        teal.battery = 9; draw(teal); save("picker-footer-9pct");
+        teal.battery = 0; draw(teal); save("picker-footer-empty");
         teal.status = ReadyLinkStatus::Searching; teal.battery = -2; draw(teal); save("picker-footer-searching-usb");
-        teal.status = ReadyLinkStatus::Connected; teal.battery = 82; draw(teal);
-        CHECK(sameAs("ref-picker.ppm", err) && err < 12, "footer back to Connected 82%% cleanly (%.2f)", err);
+        teal.status = ReadyLinkStatus::Connected; teal.battery = 4; draw(teal);
+        CHECK(sameAs("ref-picker.ppm", err) && err < 12, "footer back to Connected with four bars cleanly (%.2f)", err);
         teal.color = led("None"); draw(teal); save("picker-balor-led-none");
         CHECK(hasPosePixels(), "poster stays with LED None");
     }
@@ -436,10 +434,10 @@ int main() {
         s.ui.labels[0] = "Weight units"; s.ui.values[0] = "lb";
         s.ui.labels[0] = "Brightness"; s.ui.values[0] = "80%";
         s.ui.labels[1] = "Fiendish Theme"; s.ui.values[1] = "Off";
-        s.ui.labels[2] = "Firmware version"; s.ui.values[2] = "V1";
+        s.ui.labels[2] = "Firmware version"; s.ui.values[2] = ready_bluetooth_ui::firmware;
         s.ui.menuHint = "Mode names and Balor art";
         fresh(s); save("settings-fiendish");
-        s.ui.labels[0] = "Firmware version"; s.ui.values[0] = "V1";
+        s.ui.labels[0] = "Firmware version"; s.ui.values[0] = ready_bluetooth_ui::firmware;
         s.ui.labels[1] = "Landing screen"; s.ui.values[1] = "On";
         s.ui.labels[2] = "LED color"; s.ui.values[2] = "Red";
         s.ui.menuHint = "Animation at power-on";
@@ -449,7 +447,7 @@ int main() {
         fresh(e); save("editor-landing-off");
     }
     fiendishTheme();
-    chargingIndicator();
+    slantBattery();
     landingFrames();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include "ready_tilt.hpp"
 #ifdef ARDUINO_ARCH_ESP32
 #include <esp_heap_caps.h>
 #endif
@@ -70,7 +71,7 @@ inline void writeStripe(Arduino_GFX& lcd, int x, int y, int w, int h, uint16_t* 
             }
         } else std::memcpy(saved,src,w * sizeof(*src));
     }
-    if (!compare) lcd.draw16bitRGBBitmap(x,y,pixels,w,h);
+    if (!compare) ready_tilt::write(lcd,x,y,pixels,w,h);
 }
 
 struct Window {
@@ -100,7 +101,7 @@ inline void transmit(Arduino_GFX& lcd, uint16_t* buffer, int capacity, int left,
         const int h=std::min(capacity/width,bottom-y);
         for (int row=0; row<h; ++row)
             std::memcpy(buffer+row*width,shadow+(y+row)*side+left,width*sizeof(*buffer));
-        lcd.draw16bitRGBBitmap(left,y,buffer,width,h);
+        ready_tilt::write(lcd,left,y,buffer,width,h);
         y+=h;
     }
 }

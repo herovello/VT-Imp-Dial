@@ -17,6 +17,7 @@
 #include "ready_stall.hpp"
 #include "ready_set_trace.hpp"
 #include "ready_set_report.hpp"
+#include "ready_led_colors.hpp"
 #include "ready_link_bench.hpp"
 #include "ready_perf.hpp"
 #include "ready_set_history.hpp"
@@ -619,7 +620,7 @@ inline void receiveTrainerCounts(uint32_t epoch, const uint8_t* data, size_t siz
         const bool newTop = pending && !reps.pendingRep;
         reps.pendingRep = pending;
         if (credited) reps.status = ready_reps::Status::Receiving;
-        // RC34: Stop at top. The grey rep at the top of the target rep completes
+        // RC34: Stop at top. The pending rep at the top of the target rep completes
         // the set; the dial sends the normal stop (the trainer stays in unlimited reps).
         const int target = stopAtTopReps.load(std::memory_order_relaxed);
         if (newTop && target > 0 && !autoEndSent && stopAtTopAllowed() &&
@@ -1704,7 +1705,7 @@ inline void processCount(NimBLEClient& client, CountConnection& count,
                 }
                 // RC34: Speed auto-end (Phoenix: two reps in a row at 20 percent loss).
                 // The loss is known shortly after the top; with Stop at top on, the
-                // rep showing grey there is credited and the stop goes at once.
+                // rep pending there is credited and the stop goes at once.
                 if (iv.slowStreak >= ready_insight::autoEndStreak && !autoEndSent &&
                     speedAutoEnd.load(std::memory_order_relaxed)) {
                     autoEndSent = true;
@@ -1888,6 +1889,7 @@ struct LedSelection {
     uint32_t revision = 0; // Zero until the user chooses a scheme.
     std::array<uint32_t, 3> colors{};
     float brightness = 0.0f;
+    bool cycle = false;  // RGB / Tiamat: keep stepping through the presets.
 };
 
 static portMUX_TYPE ledLock = portMUX_INITIALIZER_UNLOCKED;
@@ -1914,7 +1916,7 @@ inline std::array<uint8_t, 34> makeLedFrame(const LedSelection& choice) {
     return frame;
 }
 
-inline bool sendLed(NimBLEClient& client, const LedSelection& choice) {
+inline bool sendLed(NimBLEClient& client, const LedSelection& choice, bool preferUnacknowledged = false) {
     const auto frame = makeLedFrame(choice);
     // A small MTU can cause a long-write fallback which truncates on some
     // peripherals. Send the complete lighting command in one ATT write.
@@ -1922,7 +1924,8 @@ inline bool sendLed(NimBLEClient& client, const LedSelection& choice) {
     NimBLERemoteService* service = client.getService(uartService);
     auto* rx = service ? service->getCharacteristic(uartRx) : nullptr;
     if (!rx || (!rx->canWrite() && !rx->canWriteNoResponse())) return false;
-    return rx->writeValue(frame.data(), frame.size(), rx->canWrite());
+    const bool acknowledged = rx->canWrite() && !(preferUnacknowledged && rx->canWriteNoResponse());
+    return rx->writeValue(frame.data(), frame.size(), acknowledged);
 }
 
 inline String journalOwner() {
@@ -2127,6 +2130,8 @@ inline void handleConnected(NimBLEClient& client, NimBLEScan* scan = nullptr) {
     uint32_t activeRevision = 0;
     unsigned attempts = 0;
     TickType_t lastAttempt = 0;
+    led_presets::Cycle ledCycle;
+    bool ledCycling = false;  // Only after the chosen colour itself was accepted.
     while (client.isConnected()) {
         if (scan && pairCommandPending()) {
             processPairRequest(*scan, client);
@@ -2149,6 +2154,7 @@ inline void handleConnected(NimBLEClient& client, NimBLEScan* scan = nullptr) {
         if (snapshot.revision != activeRevision) {
             activeRevision = snapshot.revision;
             attempts = 0;
+            ledCycling = false;
         }
         if (allowLed && activeRevision && attempts < 3 &&
             (attempts == 0 || now - lastAttempt >= pdMS_TO_TICKS(1500))) {
@@ -2162,6 +2168,26 @@ inline void handleConnected(NimBLEClient& client, NimBLEScan* scan = nullptr) {
                 }
                 portEXIT_CRITICAL(&ledLock);
                 attempts = 3;
+                ledCycling = success && snapshot.cycle;
+                ledCycle.restart(nowMs());
+            }
+        }
+        // V1.1: RGB / Tiamat. Never while a set is starting, running or stopping,
+        // and it pauses as soon as the cables leave their resting place, so no
+        // light command sits between a cable reading and the start of a set.
+        // The trainer keeps the last colour until the cables are at rest again.
+        const bool cablesQuiet = count.relative.stage() != ready_relative::Pickup::Stage::Moved && !count.confirmingPark;
+        if (ledCycling && client.isConnected() && ledCycle.due(nowMs(), allowLed && cablesQuiet)) {
+            const auto& next = ledCycle.scheme();
+            LedSelection frame;
+            frame.colors = {next.rgb[0], next.rgb[1], next.rgb[2]};
+            frame.brightness = next.brightness;
+            const bool success = sendLed(client, frame, true);
+            ledCycle.sent(nowMs(), success);
+            if (ledCycle.stopped()) {
+                portENTER_CRITICAL(&ledLock);
+                if (selected.revision == activeRevision) ledStatus = ReadyLedStatus::Failed;
+                portEXIT_CRITICAL(&ledLock);
             }
         }
         if (allowLed && client.isConnected()) sampleDiagnostic(client, count, nowMs());
@@ -2535,12 +2561,13 @@ inline bool readyLinkSetAutoConnect(bool enabled) {
 }
 inline bool readyLinkForget() { return ready_link::queuePairRequest(ready_pairing::Action::Forget); }
 
-inline void readyLinkSetLed(const uint32_t* colors, float brightness) {
+inline void readyLinkSetLed(const uint32_t* colors, float brightness, bool cycle = false) {
     if (!colors || !(brightness >= 0.0f && brightness <= 1.0f)) return;
     portENTER_CRITICAL(&ready_link::ledLock);
     auto& choice = ready_link::selected;
     choice.colors = {colors[0], colors[1], colors[2]};
     choice.brightness = brightness;
+    choice.cycle = cycle;
     if (++choice.revision == 0) ++choice.revision;
     ready_link::ledStatus = ReadyLedStatus::Pending;
     portEXIT_CRITICAL(&ready_link::ledLock);

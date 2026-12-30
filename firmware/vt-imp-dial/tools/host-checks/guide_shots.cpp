@@ -32,12 +32,7 @@ struct Led { const char* name; uint32_t visible[3]; bool any; };
 static Led led(const char* name) {
     Led out{name, {}, false};
     for (const auto& s : led_presets::schemes) if (!std::strcmp(s.name, name)) {
-        for (int i = 0; i < 3; ++i)
-            for (int shift = 0; shift <= 16; shift += 8) {
-                const uint32_t c = (s.rgb[i] >> shift) & 0xff;
-                out.visible[i] |= uint32_t(c * s.brightness + 0.5f) << shift;
-            }
-        out.any = out.visible[0] || out.visible[1] || out.visible[2];
+        out.any = led_presets::screenColors(s, out.visible);
     }
     return out;
 }
@@ -51,7 +46,7 @@ struct Scene {
     ready_reps::View reps;
     ready_face::Extras ui;
     const char* feedback = nullptr;
-    int battery = 82;
+    int battery = 4;
 };
 
 static Scene base(int mode = ready_modes::kOldSchool, bool shortcut = true) {
@@ -75,8 +70,9 @@ static void shot(const std::string& name, const Scene& s) {
 }
 
 // Fill a menu page the way the sketch does: the focused row in the middle.
-static void menuShot(const std::string& name, ready_menu::Group group, ready_menu::Item focus, const char* hint = "") {
-    Scene s = base();
+static void menuShot(const std::string& name, ready_menu::Group group, ready_menu::Item focus, const char* hint = "",
+                     const char* color = "Blue") {
+    Scene s = base(); s.color = led(color);
     s.page = group == ready_menu::Group::Training ? ready_face::Page::Training : ready_face::Page::Settings;
     ready_menu::Menu menu;
     menu.selectGroup(group);
@@ -121,7 +117,7 @@ static void startClean(const Scene& s) {
 
 static void animations() {
     ready_modes::setFiendishTheme(false);
-    // A set: pickup, three warmups, working reps with the grey number at the top.
+    // A set: pickup, three warmups, working reps counted at the top.
     {
         Anim a("set");
         Scene s = base(); startClean(s);
@@ -139,8 +135,7 @@ static void animations() {
             a.frame(s, 380);
             s.reps.pendingRep = false; s.reps.working = r;
             s.reps.insight.romPermille = 420;
-            s.ui.repFlash = true; a.frame(s, 260);
-            s.ui.repFlash = false; a.frame(s, 300);
+            a.frame(s, 560);
         }
         Scene sum = base(); sum.page = ready_face::Page::Summary;
         sum.ui.summaryTitle = "Old School · 40 lb"; sum.ui.workingReps = 8; sum.ui.summaryReps = "working reps";
@@ -164,7 +159,7 @@ static void animations() {
         e.ui.editorTitle = "Fiendish Theme"; e.ui.editorToggle = true;
         e.ui.editorValue = "Off"; e.ui.editorOn = false; e.ui.editorHint = "Usual names · no Balor art";
         startClean(e); a.frame(e, 1000);
-        e.ui.editorValue = "On"; e.ui.editorOn = true; e.ui.editorHint = "Iron · Chained Up · Balor Mode";
+        e.ui.editorValue = "On"; e.ui.editorOn = true; e.ui.editorHint = "Ironforged · Balor Mode";
         a.frame(e, 1000);
         ready_modes::setFiendishTheme(true);
         Scene p = base(ready_modes::kOldSchool); p.color = led("Red"); p.page = ready_face::Page::ModePicker;
@@ -242,8 +237,7 @@ static void moreAnimations() {
         for (int r = 1; r <= 10; ++r) {
             s.reps.pendingRep = true; s.reps.insight.romPermille = 940; a.frame(s, 420);
             s.reps.pendingRep = false; s.reps.working = r; s.reps.insight.romPermille = 380;
-            s.ui.repFlash = true; a.frame(s, 280);
-            s.ui.repFlash = false; a.frame(s, r == 10 ? 1600 : 380);
+            a.frame(s, r == 10 ? 1880 : 660);
         }
     }
     // Getting around: swipes from Home to each page and back.
@@ -355,6 +349,27 @@ int main() {
     }
     { Scene s = base(); s.page = ready_face::Page::PerRepEditor; s.modes.setPerRepKg(2); shot("per-rep", s); }
     { Scene s = base(); s.page = ready_face::Page::LedPicker; shot("led-picker", s); }
+    // V1.1 colours, in the picker and on Ready
+    const char* newColors[][2] = {{"RGB", "rgb"}};
+    for (const auto& c : newColors) {
+        Scene s = base(); s.color = led(c[0]); s.lb = 220; shot(std::string("ready-") + c[1], s);
+        s.page = ready_face::Page::LedPicker; shot(std::string("led-picker-") + c[1], s);
+    }
+
+    // V1.1: a color of your own
+    {
+        custom_color::Choice choice;
+        Scene s = base(); s.page = ready_face::Page::LedPicker;
+        s.color = {"Custom", {}, false}; s.ui.customEntry = &choice;
+        shot("led-picker-custom", s);
+        custom_color::Editor e; e.begin(choice);
+        s.page = ready_face::Page::CustomColor; s.ui.customEntry = nullptr; s.ui.customEditor = &e;
+        e.turn(1); shot("custom-kind", s);
+        e.next(); shot("custom-color", s);
+        e.next(); shot("custom-shade", s);
+        for (int i = 0; i < 5; ++i) e.next();
+        shot("custom-preview", s);
+    }
 
     // A set: countdown, warmups, working reps
     {
@@ -368,9 +383,7 @@ int main() {
         s.reps.load.currentTenthsLb = 400; s.reps.load.currentTenthsKg = 181;
         s.reps.insight.romPermille = 860; s.reps.insight.tickPermille = 900;
         shot("set-working-4", s);
-        s.reps.pendingRep = true; s.reps.insight.romPermille = 960;
-        shot("set-working-pending-5", s);
-        s.reps.pendingRep = false; s.reps.working = 2; s.reps.load.currentTenthsLb = 286; s.reps.load.currentTenthsKg = 130;
+        s.reps.working = 2; s.reps.load.currentTenthsLb = 286; s.reps.load.currentTenthsKg = 130;
         s.reps.insight.romPermille = 700;
         shot("set-loading", s);
     }
@@ -419,9 +432,13 @@ int main() {
         e.ui.editorTitle = "Stop at top"; e.ui.editorValue = "8"; e.ui.dialValue = 8;
         e.ui.dialMin = 0; e.ui.dialMax = 99; e.ui.editorHint = "Ends at the top of this rep";
         shot("editor-stop-at-top", e);
+        Scene b = base(); b.page = ready_face::Page::SettingEditor;
+        b.ui.editorTitle = "Rep beats"; b.ui.editorValue = "On"; b.ui.editorToggle = b.ui.editorOn = b.ui.hapticEditor = true;
+        b.ui.editorHint = "A tap at the top of each rep";
+        shot("editor-rep-beats", b);
         Scene t = base(); t.page = ready_face::Page::SettingEditor;
         t.ui.editorTitle = "Fiendish Theme"; t.ui.editorValue = "On"; t.ui.editorToggle = true; t.ui.editorOn = true;
-        t.ui.editorHint = "Iron · Chained Up · Balor Mode";
+        t.ui.editorHint = "Ironforged · Balor Mode";
         shot("editor-fiendish", t);
     }
 
@@ -433,7 +450,7 @@ int main() {
         s.ui.labels[0] = "Vee_0000ABCD_12345678"; s.ui.labels[1] = "Vee_0000F00D_87654321"; s.ui.labels[2] = "Search again";
         shot("bluetooth-nearby", s);
         Scene b = base(); b.page = ready_face::Page::Bluetooth;
-        b.ui.bluetoothTitle = "Bluetooth · V1"; b.ui.bluetoothTrainer = "Vee_0000ABCD_12345678";
+        b.ui.bluetoothTitle = "Bluetooth · V1.1"; b.ui.bluetoothTrainer = "Vee_0000ABCD_12345678";
         b.ui.bluetoothDetail = "Connected";
         b.ui.labels[0] = "Search trainers"; b.ui.labels[1] = "Disconnect"; b.ui.labels[2] = "Auto-connect · On";
         shot("bluetooth", b);
@@ -446,13 +463,14 @@ int main() {
         Scene d = base(); d.page = ready_face::Page::MachineDiagnostics; shot("diagnostics", d);
     }
 
-    // Charging
-    { Scene s = base(); s.battery = -2; shot("charge-usb", s); s.battery = ready_battery::charging + 82; shot("charge-82", s); }
+    // Battery stages and USB
+    { Scene s = base(); s.battery = ready_battery::external; shot("battery-usb", s); s.battery = 2; shot("battery-2", s); s.battery = 1; shot("battery-1", s); s.battery = 0; shot("battery-0", s); }
 
     // Fiendish Theme
     ready_modes::setFiendishTheme(true);
+    { Scene s = base(); s.color = led("RGB"); s.color.name = "Tiamat"; s.page = ready_face::Page::LedPicker; shot("led-picker-tiamat", s); }
     { Scene s = base(ready_modes::kTutBeast); s.color = led("Red"); s.page = ready_face::Page::ModePicker; shot("fiendish-picker-balor", s); }
-    { Scene s = base(ready_modes::kOldSchool); s.color = led("Red"); s.page = ready_face::Page::ModePicker; shot("fiendish-picker-iron", s); }
+    { Scene s = base(ready_modes::kOldSchool); s.color = led("Red"); s.page = ready_face::Page::ModePicker; shot("fiendish-picker-ironforged", s); }
     { Scene s = base(ready_modes::kTutBeast); s.color = led("Red"); s.modes.setPerRepKg(2); shot("fiendish-ready", s); }
     {
         Scene s = base(ready_modes::kTutBeast); s.color = led("Red");

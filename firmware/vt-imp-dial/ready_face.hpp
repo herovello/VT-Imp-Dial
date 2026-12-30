@@ -8,7 +8,9 @@
 #include "ready_page_art.hpp"
 #include "ready_rep_face_assets.hpp"
 #include "ready_indicator_art.hpp"
-#include "ready_charge_art.hpp"
+#include "ready_battery_art.hpp"
+#include "ready_custom_face.hpp"
+#include "ready_custom_heads.hpp"
 #include "ready_battery_state.hpp"
 #include "ready_reps.hpp"
 #include "ready_settings_assets.hpp"
@@ -33,12 +35,13 @@ constexpr int width = 360;
 constexpr int stripeHeight = 6;
 
 enum class Page { Ready, Timer, Stopwatch, Settings, LedPicker, ModePicker, ModeVisibility,
-                  PerRepEditor, EccentricEditor, SettingEditor, Summary, Bluetooth, FirmwareVersion, Training, VoiceOptions, MachineDiagnostics, ClockVisibility, Speaker };
+                  PerRepEditor, EccentricEditor, SettingEditor, Summary, Bluetooth, FirmwareVersion, Training, VoiceOptions, MachineDiagnostics, ClockVisibility, Speaker, CustomColor };
 enum class Action {
     None, OpenBluetooth, BluetoothPrevious, BluetoothNext, BluetoothChoose, BluetoothBack, RetryStop, OpenSettings, OpenPicker, Back, Apply, ToggleComplications, ToggleSteps,
     OpenModePicker, OpenModeVisibility, ToggleMode, OpenPerRep, OpenEccentric,
     SelectSetting, PreviousSetting, NextSetting, DismissOverlay, ToggleEditor, TestVibration, ToggleClockPage,
-    SpeakerPair, SpeakerDisconnect  // RC36
+    SpeakerPair, SpeakerDisconnect,  // RC36
+    OpenCustom, CustomSteady, CustomRotating, CustomFirst, CustomSecond, CustomThird  // V1.1
 };
 
 struct Extras {
@@ -75,7 +78,6 @@ struct Extras {
     bool weightGauge = true;
     bool twoOverlays = false;
     bool repCue = false;
-    bool repFlash = false;           // RC33: a working rep was just confirmed.
     uint32_t restRemainingMs = 0, restTotalMs = 0;  // RC33: rest countdown on the Summary rim.
     bool restPulse = false;          // RC33: rest just finished.
     const char* summaryReps = nullptr;   // RC33: "working reps · +2 not counted (short)"
@@ -88,6 +90,8 @@ struct Extras {
     bool editorToggle = false;
     bool editorOn = false;
     bool hapticEditor = false;
+    const custom_color::Editor* customEditor = nullptr;  // V1.1: the custom color screens.
+    const custom_color::Choice* customEntry = nullptr;   // The LED color list is on Custom.
     bool balorArt = true;            // V1: always on; Fiendish Theme decides (Balor images setting removed).
 };
 constexpr int modeSplit = 186;
@@ -239,7 +243,21 @@ inline Action actionAt(int x, int y, Page page, const ready_modes::View& modes,
             if (x >= 185 && x <= 302) return Action::Apply;
         }
         break;
+    case Page::CustomColor:
+        if (ui.customEditor && ui.customEditor->step == custom_color::Step::Kind && y >= 120 && y <= 215) {
+            if (x >= 56 && x <= 176) return Action::CustomSteady;
+            if (x >= 184 && x <= 304) return Action::CustomRotating;
+        }
+        if (ui.customEditor && ui.customEditor->step == custom_color::Step::Preview && y >= 118 && y <= 202 && x >= 60 && x < 300)
+            return x < 140 ? Action::CustomFirst : x < 220 ? Action::CustomSecond : Action::CustomThird;
+        if (y >= 239 && y <= 296) {
+            if (x >= 58 && x <= 175) return Action::Back;
+            if (x >= 185 && x <= 302) return Action::Apply;
+        }
+        break;
     case Page::LedPicker:
+        if (ui.customEntry && x >= 80 && x <= 296 && y >= 138 && y <= 200) return Action::OpenCustom;
+        [[fallthrough]];
     case Page::ModePicker:
     case Page::ModeVisibility:
     case Page::ClockVisibility:
@@ -263,11 +281,11 @@ inline uint16_t rgb565(uint32_t rgb) {
 
 struct Palette {
     uint16_t shades[16];
-    explicit Palette(uint32_t color = background) {
+    explicit Palette(uint32_t color = background, uint32_t under = background) {
         for (int i = 0; i < 16; ++i) {
             uint32_t mixed = 0;
             for (int shift = 0; shift <= 16; shift += 8) {
-                const int bg = (background >> shift) & 255;
+                const int bg = (under >> shift) & 255;
                 const int fg = (color >> shift) & 255;
                 mixed |= static_cast<uint32_t>((bg * (15-i) + fg * i + 7) / 15) << shift;
             }
@@ -303,7 +321,7 @@ static int lastPage = -1;
 static double lastTarget = -1;
 static bool lastMetric = false;
 static int lastStatus = -1;
-static int lastBatteryPercent = -1;
+static int lastBatteryLevel = -1;
 static bool lastQuickSteps = false;
 static ready_modes::View lastModes;
 static ready_reps::View lastReps;
@@ -543,6 +561,9 @@ inline const RimTable& rimTable() {
 }
 
 // RC34: arc pixels for one row from the table. Only called while arc.on.
+// Turned: the row is on tilted glass, tiltedArcStart steps clockwise of the picture.
+static int tiltedArcStart = 0;
+template <bool Turned = false>
 inline void arcRow(uint16_t* output, int x, int end, int row) {
     static const Palette white(0xffffff);
     const auto& table = rimTable();
@@ -556,7 +577,9 @@ inline void arcRow(uint16_t* output, int x, int end, int row) {
         const int last = pass ? width-span.first : span.end;
         const uint16_t* c = cells + (pass ? length : 0) - first;
         for (int col = std::max(x,first); col < std::min(end,last); ++col) {
-            const int cell = c[col], step = cell & 1023, edge = cell >> 10;
+            const int cell = c[col], edge = cell >> 10;
+            int step = cell & 1023;
+            if (Turned && (step -= tiltedArcStart) < 0) step += circle;
             uint16_t color;
             if (tick >= 0) {
                 int d = step - tick; if (d < 0) d = -d; if (d > circle/2) d = circle - d;
@@ -601,9 +624,10 @@ inline void paint(Arduino_GFX& display, int x, int y, int w, int h,
             const int row = top+line;
             uint16_t* output = pixels+line*w;
             if (includesRim) {
-                rimRow(output,x,x+w,row);
+                if (!custom_face::scene.ring) rimRow(output,x,x+w,row);
                 if (weightGaugeTicks >= 0) paintWeightTicks(output,x,x+w,row);
             }
+            custom_face::row(output,x,x+w,row,includesRim);  // V1.1: empty on other pages.
             paintBars(output,x,x+w,row);
             if (balorPosterOn) {
                 balor_picker::blitRow(output,x,row,w);
@@ -762,37 +786,21 @@ struct IndicatorLine {
     }
 };
 
-inline int batteryLayers(int percentage, Layer* layers, int top = 26) {
-    using namespace ready_indicator_art;
-    static const Palette green(0x71ddb1), yellow(0xf4c45e), red(0xff817b), neutral(muted);
-    if (ready_battery::isCharging(percentage)) {
-        // V1: USB power, second frame: yellow bolt, then the last battery reading.
-        const int last = ready_battery::chargingPercent(percentage);
-        const bool lastKnown = last >= 0 && last <= 100;
-        const Palette& color = !lastKnown ? neutral : (last <= 10 ? red : (last <= 30 ? yellow : green));
-        layers[0] = place(battery,pixels,180,top,color);
-        IndicatorLine text{layers+1,top+10};
-        text.add(ready_charge_art::bolt,yellow,0,ready_charge_art::pixels);
-        if (lastKnown) {
-            // "100%" plus the bolt is wider than the battery, so a full reading drops the %.
-            char digits[5];
-            std::snprintf(digits,sizeof(digits),last == 100 ? "%d" : "%d%%",last);
-            int gap = 1;
-            for (const char* p = digits; *p; ++p, gap = 0)
-                text.add(percentDigits[*p == '%' ? 10 : *p-'0'],color,gap);
-        }
-        return 1 + text.center(178);
+// V1.1 Slant battery: a white outline with one to four slanted bars, a red
+// outline when empty, and USB with a yellow bolt on USB power.
+inline int batteryLayers(int level, Layer* layers, int centerX, int top, const ready_battery_art::Set& art) {
+    using ready_battery_art::pixels;
+    static const Palette green(0x71ddb1), yellow(0xf4c45e), red(0xff5a52), white(0xf1f4ea), neutral(muted);
+    const bool usb = level == ready_battery::external;
+    layers[0] = place(art.outline,pixels,centerX,top,level == 0 ? red : usb || ready_battery::isLevel(level) ? white : neutral);
+    if (usb) {
+        layers[1] = place(art.usb,pixels,centerX,top,white);
+        layers[2] = place(art.bolt,pixels,centerX,top,yellow);
+        return 3;
     }
-    const bool known = percentage >= 0 && percentage <= 100;
-    const Palette& color = !known ? neutral : (percentage <= 10 ? red : (percentage <= 30 ? yellow : green));
-    layers[0] = place(battery,pixels,180,top,color);
-    IndicatorLine text{layers+1,top+10};
-    if (known) {
-        char digits[5];
-        std::snprintf(digits,sizeof(digits),"%d%%",percentage);
-        for (const char* p = digits; *p; ++p) text.add(percentDigits[*p == '%' ? 10 : *p-'0'],color);
-    } else text.add(percentage == -2 ? usb : unknown,color);
-    return 1 + text.center(178);
+    if (level < 1 || !ready_battery::isLevel(level)) return 1;
+    layers[1] = place(art.bars[level-1],pixels,centerX,top,level == 1 ? yellow : green);
+    return 2;
 }
 
 inline bool showsLoad(const ready_reps::View& reps) {
@@ -1055,6 +1063,83 @@ inline void paintClockDigits(Arduino_GFX& display, uint64_t oldSeconds, bool tim
     if (left<right) paint(display,left,top,right-left,bottom-top,digits,count,false);
 }
 
+// Hand the progress ring to the tilted glass, or take it back. Either change
+// comes with a full repaint, because arc.on or the stall rim changed too.
+static ArcRim tiltedArc;            // What the glass shows now.
+static uint32_t tiltedArcInk = 0;
+static bool tiltedArcShown = false;
+inline void prepareTiltedArc() {
+    if (!ready_tilt::tilt || !arc.on || stallRim) {
+        ready_tilt::ring = {};
+        tiltedArcShown = false;
+        return;
+    }
+    constexpr int circle = ready_clocks::ringSteps;
+    static_assert(circle % ready_rotation::steps == 0, "15 degrees must be a whole number of ring steps");
+    tiltedArcStart = (ready_tilt::tilt * (circle / ready_rotation::steps) + circle) % circle;
+    ready_tilt::ring.row = arcRow<true>;
+    ready_tilt::ring.columns = [](int y, int& first, int& end) {
+        const auto span = rimSpans()[std::min(y,width-1-y)];
+        first = span.first;
+        end = span.end;
+    };
+    ready_tilt::ring.background = rgb565(background);
+    if (!tiltedArcShown) ready_tilt::markAll();  // The first frame brings the whole ring.
+}
+
+// Draw ring steps [start, end) of the picture onto the tilted glass.
+inline void sendTiltedArc(Arduino_GFX& display, int start, int end) {
+    constexpr int circle = ready_clocks::ringSteps, rows = 6;
+    if (end <= start) return;
+    const int length = std::min(end-start,circle);
+    start = ((start+tiltedArcStart) % circle + circle) % circle;
+    const auto& table = rimTable();
+    const auto turn = ready_rotation::turn(ready_tilt::tilt);
+    for (int top = 0; top < width; top += rows) {
+        for (int pass = 0; pass < 2; ++pass) {
+            int left = width, right = 0, firstRow = width, lastRow = 0;
+            for (int row = top; row < top+rows; ++row) {
+                const auto span = rimSpans()[std::min(row,width-1-row)];
+                const int count = span.end-span.first, first = pass ? width-span.end : span.first;
+                if (count <= 0) continue;
+                const int a = table.rowFirstStep[row][pass], b = table.rowLastStep[row][pass];
+                const int low = std::min(a,b), high = std::max(a,b);
+                if (!((high >= start && low < start+length) || low+circle < start+length)) continue;
+                const uint16_t* cells = table.cells+table.rowStart[row]+(pass ? count : 0);
+                const auto hit = [&](int i) { return ((cells[i] & 1023)-start+circle) % circle < length; };
+                int i = 0, j = count;
+                while (i < j && !hit(i)) ++i;
+                while (j > i && !hit(j-1)) --j;
+                if (i == j) continue;
+                left = std::min(left,first+i); right = std::max(right,first+j);
+                firstRow = std::min(firstRow,row); lastRow = row+1;
+            }
+            if (left < right)
+                ready_tilt::sendWindow(display,transferPixels,left,firstRow,right-left,lastRow-firstRow,turn);
+        }
+    }
+}
+
+// Draw what changed on the ring since it was last on the glass.
+inline void updateTiltedArc(Arduino_GFX& display) {
+    if (!ready_tilt::ring.row) return;
+    const auto before = tiltedArc;
+    if (!tiltedArcShown) {
+        // Already sent with the rest of the picture.
+    } else if (before.flash != arc.flash || tiltedArcInk != arcInkRgb) {
+        sendTiltedArc(display,0,ready_clocks::ringSteps);
+    } else {
+        if (!arc.flash) sendTiltedArc(display,std::min(before.lit,arc.lit),std::max(before.lit,arc.lit));
+        if (before.tick != arc.tick) {
+            if (before.tick >= 0) sendTiltedArc(display,before.tick-1,before.tick+2);
+            if (arc.tick >= 0) sendTiltedArc(display,arc.tick-1,arc.tick+2);
+        }
+    }
+    tiltedArc = arc;
+    tiltedArcInk = arcInkRgb;
+    tiltedArcShown = true;
+}
+
 // RC32: repaint only the slice of rim between the old and new ring positions.
 // RC34: with the PSRAM shadow, write just the rim pixels whose steps fall in
 // [start, end), one short row segment at a time. Nothing else is composed, and
@@ -1062,6 +1147,7 @@ inline void paintClockDigits(Arduino_GFX& display, uint64_t oldSeconds, bool tim
 // back to small boxes along the ring.
 inline void paintClockArc(Arduino_GFX& display, int start, int end,
                           const Layer* layers, int count) {
+    if (ready_tilt::ring.row) return;  // updateTiltedArc draws it.
     constexpr int circle=ready_clocks::ringSteps;
     if (end-start>=circle) { start=0; end=circle; }
     start=((start%circle)+circle)%circle;
@@ -1143,10 +1229,11 @@ inline int settingsRows(Layer* layers, const Extras& ui) {
             layers[n++]=place(ready_settings_art::next,ready_settings_art::pixels,290,y-7,ink);
         }
         const char* v = ui.values[i] ? ui.values[i] : "";
-        const auto value=fitLine(v,false,86);
+        const char* l = ui.labels[i] ? ui.labels[i] : "";
         const int right=focus ? 273 : 281;
         const int left=focus ? 61 : 71;
-        const char* l = ui.labels[i] ? ui.labels[i] : "";
+        // V1.1: a long value may use what a short label leaves free.
+        const auto value=fitLine(v,false,std::max(86,right-left-8-fitLine(l,focus,999).width));
         const int available = right-left-value.width-8;
         bool bold = focus;
         auto title=fitLine(l,bold,available);
@@ -1186,6 +1273,9 @@ inline const Palette& balorInk() {
 inline Layer balorEmblem(int left, int centerY) {
     return {&balorHead, balor_art::headAlpha, left, centerY - balor_art::headHeight/2, &balorInk()};
 }
+
+constexpr int modeNameWidth = 97;  // Widest bold name that clears the mode cell's chevron.
+constexpr int modeOptionWidth = 66;  // "Eccentric", the widest label beside the mode name.
 
 inline int modeRow(Layer* layers, const ready_modes::View& modes, bool interactive, bool metric = false,
                    bool art = false) {
@@ -1229,19 +1319,20 @@ inline int modeRow(Layer* layers, const ready_modes::View& modes, bool interacti
             n+=putRun(layers+n,second,rest,textLeft+(textWidth-rest.width)/2,center+9,true,ink);
         }
     } else {
-        // RC37: Fiendish Theme's "Chained Up" runs into the chevron on one line, so
-        // two-word names wider than Old School (95 px, unchanged since RC36) stack.
-        // Break at the last space so "TUT Beast Mode" reads TUT Beast over Mode.
+        // Names wider than Ironforged (97 px) run into the chevron on one line. Two-word
+        // names stack, broken at the last space so "TUT Beast Mode" reads TUT Beast over
+        // Mode. V1.1: single words (Chainbound, Retribution) use the regular weight, which
+        // is narrower, so they are never cut off.
         const char* name = modes.selectedName();
         const char* space = std::strrchr(name,' ');
         const int width = fitLine(name,true,999).width;
-        if (width > 96 && space) {
+        if (width > modeNameWidth && space) {
             const TextRun first{space, width - fitLine(space,true,999).width};
             const auto rest = fitLine(space+1,true,106);
             n+=putRun(layers+n,name,first,modeCenter-first.width/2,center-9,true,ink);
             n+=putRun(layers+n,space+1,rest,modeCenter-rest.width/2,center+9,true,ink);
         } else
-            n+=centeredText(layers+n,name,modeCenter,center,106,true,ink);
+            n+=centeredText(layers+n,name,modeCenter,center,106,width <= modeNameWidth,ink);
     }
     if (interactive) layers[n++]=place(ready_settings_art::next,ready_settings_art::pixels,173,center-7,secondary);
     const bool echo = modes.selected==ready_modes::kEcho;
@@ -1254,10 +1345,12 @@ inline int modeRow(Layer* layers, const ready_modes::View& modes, bool interacti
         std::snprintf(perRep,sizeof(perRep),"%s/rep",value);
         return n+centeredText(layers+n,perRep,240,center,104,true,ink);
     }
-    const auto l=fitLine(label,false,64), v=fitLine(value,true,81);
+    // V1.1: beside the full "Eccentric" label a bold percentage touches the pill's edge,
+    // so Echo's value uses the regular weight.
+    const auto l=fitLine(label,false,modeOptionWidth), v=fitLine(value,!echo,81);
     const int left=(inset ? 240 : 249)-(l.width+6+v.width)/2;
     n+=putRun(layers+n,label,l,left,center,false,secondary);
-    n+=putRun(layers+n,value,v,left+l.width+6,center,true,ink);
+    n+=putRun(layers+n,value,v,left+l.width+6,center,!echo,ink);
     return n;
 }
 
@@ -1301,7 +1394,7 @@ struct ExtraCache {
             updateText(5,ui.summaryWeight);
             dirty=dirty || working!=ui.workingReps || two!=ui.twoOverlays;
         } else if (page==Page::Ready) {
-            dirty=rep!=ui.repCue || target!=ui.targetCue || inspected!=ui.inspectConnection;
+            dirty=rep!=ui.repCue || inspected!=ui.inspectConnection;
             if (ui.inspectConnection) {updateText(0,ui.bluetoothTitle);updateText(1,ui.bluetoothTrainer);}
         }
         if (page == Page::Ready || clockPage(page) || page == Page::ClockVisibility)
@@ -1324,18 +1417,66 @@ inline bool dialNumber(const char* str) {
 
 inline void begin(Arduino_GFX&) {
     ready_panel_delta::valid = false;
+    tiltedArcShown = false;
     lastPage = lastTarget = lastStatus = -1;
     lastName.clear();
     lastFeedback = nullptr;
 }
 
+// V1.1: the text and heads of one custom color screen, over custom_face's shapes.
+inline int customLayers(Layer* layers, const custom_color::Editor& e, bool heads, bool showEnds) {
+    using custom_color::Step;
+    static const Palette ink(white), secondary(muted), onPill(background, custom_face::pillFill);
+    static const Palette onFocus(white, custom_face::focusFill);
+    static Palette headInk[4];
+    static const char* const colorTitles[] = {"Color 1 of 3", "Color 2 of 3", "Color 3 of 3"};
+    static const char* const shadeTitles[] = {"Shade 1 of 3", "Shade 2 of 3", "Shade 3 of 3"};
+    int n = 0;
+    const auto head = [&](int slot, const ready_art::Mask& mask, int x, int y, uint32_t color, uint32_t under) {
+        headInk[slot] = Palette(color, under);
+        layers[n++] = place(mask, custom_heads::pixels, x, y - mask.height/2, headInk[slot]);
+    };
+    const char* title = "Your colors";
+    if (e.step == Step::Kind) title = "Steady or rotating?";
+    else if (e.step == Step::Color) title = e.draft.rotating ? colorTitles[e.slot] : "Pick a color";
+    else if (e.step == Step::Shade) title = e.draft.rotating ? shadeTitles[e.slot] : "Pick a shade";
+    n += centeredText(layers+n, title, 180, 99, 230, true, ink);
+    if (e.step == Step::Kind) {
+        const bool rotating = e.draft.rotating;
+        if (heads) {
+            head(0, custom_heads::medium, 116, 152, custom_color::color(e.draft.picks[0]), rotating ? background : custom_face::focusFill);
+            for (int i = 0; i < custom_color::slots; ++i)
+                head(1+i, custom_heads::small, 212+32*i, 152, custom_color::color(e.draft.picks[i]), rotating ? custom_face::focusFill : background);
+        }
+        n += centeredText(layers+n, "Steady", 116, 191, 100, false, rotating ? secondary : onFocus);
+        n += centeredText(layers+n, "Rotating", 244, 191, 100, false, rotating ? onFocus : secondary);
+        n += centeredText(layers+n, "Turn dial to choose", 180, 226, 240, false, secondary);
+    } else if (e.step == Step::Preview) {
+        for (int i = 0; heads && i < custom_color::slots; ++i) {
+            const uint32_t c = custom_color::color(e.draft.picks[i]);
+            const bool lit = i == e.playing;
+            head(i, lit ? custom_heads::playing : custom_heads::medium, 100+80*i, 160, lit ? c : custom_color::mix(background,c,450), background);
+        }
+        n += centeredText(layers+n, heads ? "Tap a head to change it" : "Tap a color to change it", 180, 216, 260, false, secondary);
+    } else {
+        if (heads) head(0, custom_heads::large, 180, e.draft.rotating ? 153 : 164, custom_color::color(e.pick()), background);
+        if (e.step == Step::Shade && showEnds) {
+            n += centeredText(layers+n, "Dark", 140, 311, 60, false, secondary);
+            n += centeredText(layers+n, "Pale", 220, 311, 60, false, secondary);
+        }
+    }
+    layers[n++] = place(ready_led_art::back, ready_led_art::pixels, 118, 248, ink);
+    n += centeredText(layers+n, e.saves() ? "Save" : "Next", 242, 268, 80, false, onPill);
+    return n;
+}
+
 inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                  Page page, const char* schemeName, const uint32_t* colors,
                  bool quickSteps, const ready_modes::View& modes,
-                 const char* feedbackText = nullptr, const ready_reps::View& trainerReps = {}, int batteryPercent = -1, const Extras& ui = {}) {
+                 const char* feedbackText = nullptr, const ready_reps::View& trainerReps = {}, int batteryLevel = -1, const Extras& ui = {}) {
     static const Palette ink(white), secondary(muted), offline(0xe9c985);
     // RC31: a pending rep (top of the movement, not yet confirmed by the
-    // trainer) is shown as the next working number in grey, as in Phoenix.
+    // trainer) already counts in the number shown. V1.1: in white, so it changes once.
     ready_reps::View reps = trainerReps;
     if (reps.pendingRep && reps.phase == ready_reps::Phase::Active) ++reps.working;
     else reps.pendingRep = false;
@@ -1364,7 +1505,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         nextArc.lit = iv.romPermille > 0 ? std::min(fullRing, iv.romPermille * 600 / 1000) : 0;
         nextArc.tick = iv.tickPermille >= 0 ? std::min(fullRing - 1, iv.tickPermille * 600 / 1000) : -1;
         nextArc.litRgb = iv.slowing ? 0xff514du : iv.shortRep ? 0xf4a640u : 0u;  // RC34: failure red wins.
-        nextArc.flash = ui.repFlash || ui.repCue || ui.targetCue;
+        nextArc.flash = ui.repCue;  // Once a set. The TUT target cue can come on every rep.
     } else if (page == Page::Summary && ui.restTotalMs) {
         nextArc.on = true;
         nextArc.lit = int(uint64_t(ui.restRemainingMs) * fullRing / ui.restTotalMs);
@@ -1413,13 +1554,16 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     const bool rampChanged = loadVisible && reps.insight.ramping != lastReps.insight.ramping;
     const bool loadChanged = liveChanged || detailChanged || captionChanged || rampChanged;
     const bool firstWorkingCredit = loadVisible && !lastReps.working && reps.working;
-    const bool batteryChanged = batteryPercent != lastBatteryPercent;
+    const bool batteryChanged = batteryLevel != lastBatteryLevel;
     const bool modeWithOption = modes.showComplications && modeOption(modes) != Action::None &&
                                 (!counting || reps.phase == ready_reps::Phase::Active);
     const bool compactOption = page == Page::Ready && !counting && !returning && !reps.bootStopPending &&
                                !modes.showComplications && modeOption(modes) != Action::None;
     static ExtraCache cache;
     const bool timerChanged = page == Page::Summary && ui.remainingSeconds != cache.seconds;
+    // V1.1: the TUT target cue changes only its line, so a rep number never waits for a full redraw.
+    const bool targetCueChanged = sameActiveSet && ui.targetCue != cache.target;
+    if (targetCueChanged && !loadVisible) changed = true;
     if (cache.update(page, ui)) changed = true;
     if ((page == Page::Training || page == Page::Ready) && modes.showComplications != lastModes.showComplications) changed = true;
     if (page == Page::Settings && quickSteps != lastQuickSteps) changed = true;
@@ -1446,7 +1590,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     if (reps.stallStopped != lastReps.stallStopped || stallRim != flash) changed = true;
     const bool weakChanged = page == Page::Ready && reps.weakSignal != lastReps.weakSignal;
     stallRim = flash;
-    cueRim = page==Page::Ready && reps.phase==ready_reps::Phase::Active && (ui.repCue || ui.targetCue);
+    cueRim = page==Page::Ready && reps.phase==ready_reps::Phase::Active && ui.repCue;
     rim = nextRim;
     if (colors) {
         for (int i = 0; i < 3; ++i) {
@@ -1474,7 +1618,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     if (page == Page::Ready && (reps.source != lastReps.source || reps.phase != lastReps.phase ||
         (!sameActiveSet && (center != readout(lastReps) || (counting && reps.status != lastReps.status))))) changed = true;
     const bool repsChanged = page == Page::Ready && center != Readout::Target &&
-        (reps.working != lastReps.working || reps.warmup != lastReps.warmup || reps.pendingRep != lastReps.pendingRep ||
+        (reps.working != lastReps.working || reps.warmup != lastReps.warmup ||
          reps.warmupTarget != lastReps.warmupTarget || reps.setupSeconds != lastReps.setupSeconds);
     const bool targetChanged = page == Page::Ready && center == Readout::Target &&
         (echo ? modes.echoLevel != lastModes.echoLevel : weight != lastTarget);
@@ -1490,6 +1634,25 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         }
     }
     const bool feedbackChanged = lastFeedback != feedback;
+    // V1.1: the custom color screens. A turn moves the marker and recolors the
+    // middle; every other step is a new picture.
+    static custom_color::Editor previousEditor;
+    const auto* editor = page == Page::CustomColor ? ui.customEditor : nullptr;
+    const bool heads = ready_modes::fiendishTheme();
+    bool customTurned = false;
+    if (editor) {
+        custom_face::rgb565 = rgb565;
+        if (lastPage == int(page) && !(*editor == previousEditor)) {
+            const bool ringStep = editor->step == custom_color::Step::Color || editor->step == custom_color::Step::Shade;
+            customTurned = ringStep && editor->step == previousEditor.step && editor->slot == previousEditor.slot;
+            if (!customTurned) changed = true;
+        }
+        if (feedbackChanged) changed = true;
+        if (changed || customTurned) custom_face::build(*editor,heads);
+    } else if (page == Page::LedPicker && ui.customEntry) {
+        custom_face::rgb565 = rgb565;
+        custom_face::buildListEntry(*ui.customEntry);
+    } else custom_face::clear();
     if (balorFace && (statusChanged || batteryChanged || feedbackChanged)) changed = true;  // RC37 footer
     const bool weightOnly = previousTicks != weightGaugeTicks && !changed && !statusChanged &&
                             !feedbackChanged && !batteryChanged;
@@ -1497,7 +1660,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     // Moving from calibration to the load readout changes only the center of Home.
     const bool repLayoutOnly = repLayout && !changed && !statusChanged && !feedbackChanged && !batteryChanged;
     if (repLayout) changed = true;
-    if (!arcChanged && !barsChanged && !clockTicks && !changed && !statusChanged && !targetChanged && !feedbackChanged && !draftChanged && !timerChanged &&
+    if (!targetCueChanged && !customTurned && !arcChanged && !barsChanged && !clockTicks && !changed && !statusChanged && !targetChanged && !feedbackChanged && !draftChanged && !timerChanged &&
         !repsChanged && !batteryChanged && !loadChanged && !weakChanged) return;
 
     const bool fromClock = lastPage == int(Page::Timer) || lastPage == int(Page::Stopwatch);
@@ -1506,8 +1669,9 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     // is diffed against it. Only changed pixels go to the panel, in one burst
     // after the frame is composed, so a new rep appears at once instead of
     // being wiped down the screen six rows at a time.
-    ready_panel_delta::prepare(clock || (page == Page::Ready && !reps.bootStopPending),
-                               clock || clockNavigation || page == Page::Ready);
+    prepareTiltedArc();
+    ready_panel_delta::prepare(clock || editor || (page == Page::Ready && !reps.bootStopPending),
+                               clock || clockNavigation || page == Page::Ready || (editor && lastPage == int(page)));
     // Compose all visible text into the same frame as the ring when a scheme
     // changes. This keeps the status and scheme name visible through each turn.
     // Kept out of the loop-task stack. The menu has three rows of at most 264 px each.
@@ -1531,11 +1695,15 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                                                 0xff,0xff,0xff,0x7f,0xff,0xff,0xff,0xff,0xf7};
             layers[count++]=place(pressMark,pixels,ui.clock.pressX,ui.clock.pressY,ink);
         }
+    } else if (editor && (changed || customTurned)) {
+        count += customLayers(layers,*editor,heads,!feedback);
     } else if (changed && (page == Page::LedPicker || page == Page::ModePicker || page == Page::ModeVisibility || page == Page::ClockVisibility)) {
         using namespace ready_settings_art;
         if (page == Page::LedPicker) {
             layers[count++] = place(ready_led_art::title, ready_led_art::pixels,180,101,secondary);
-            layers[count++] = place(ready_led_art::hint, ready_led_art::pixels,180,211,secondary);
+            if (ui.customEntry)
+                count += centeredText(layers+count,ui.customEntry->set ? "Tap name to change it" : "Make your own color",180,217,260,false,secondary);
+            else layers[count++] = place(ready_led_art::hint, ready_led_art::pixels,180,211,secondary);
             count += nameLayers(*name ? name : "Select a color", layers+count, 80-count);
         } else if (page == Page::ClockVisibility) {
             count += centeredText(layers+count,"Clock pages",180,105,240,true,secondary);
@@ -1544,7 +1712,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         } else if (balorFace) {
             // RC37: the poster carries the title and labels; only the footer is live.
         // RC37: one live footer: save feedback first, else connection and battery.
-        static const Palette green(0x71ddb1), yellow(0xf4c45e), red(0xff817b), warn(0xe9c985);
+        static const Palette warn(0xe9c985);
         if (feedback) {
             const char* text = feedback == &ready_led_art::notSaved ? "Not saved" :
                                feedback == &ready_led_art::waiting ? "Waiting for trainer" : "LED send failed";
@@ -1553,20 +1721,11 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
             const char* link = status == ReadyLinkStatus::Connected ? "Connected" :
                                status == ReadyLinkStatus::Connecting ? "Connecting" :
                                status == ReadyLinkStatus::Unavailable ? "Unavailable" : "Searching";
-            char power[16];
-            const bool charging = ready_battery::isCharging(batteryPercent);  // V1
-            const int level = charging ? ready_battery::chargingPercent(batteryPercent) : batteryPercent;
-            const bool known = level >= 0 && level <= 100;
-            if (charging) {
-                if (known) std::snprintf(power,sizeof(power),"Charging %d%%",level);
-                else std::snprintf(power,sizeof(power),"Charging");
-            } else if (known) std::snprintf(power,sizeof(power),"%d%%",batteryPercent);
-            else std::snprintf(power,sizeof(power),"%s",batteryPercent == -2 ? "USB" : "--");
-            const Palette& powerInk = !known ? secondary : level <= 10 ? red : level <= 30 ? yellow : green;
-            const auto a = fitLine(link,false,140), b = fitLine(power,false,charging ? 100 : 50);
-            const int left = 180-(a.width+6+b.width)/2;
+            const auto& icon = ready_battery_art::small;  // V1.1
+            const auto a = fitLine(link,false,140);
+            const int left = 180-(a.width+6+icon.outline.width)/2;
             count+=putRun(layers+count,link,a,left,balorFooterY,false,status == ReadyLinkStatus::Unavailable ? warn : secondary);
-            count+=putRun(layers+count,power,b,left+a.width+6,balorFooterY,false,powerInk);
+            count+=batteryLayers(batteryLevel,layers+count,left+a.width+6+icon.outline.width/2,balorFooterY-icon.outline.height/2,icon);
         }
         } else {
             const bool editing = page == Page::ModeVisibility;
@@ -1587,6 +1746,9 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
             else
                 layers[count++] = place(finalMode ? keepOne : (visible ? shown : hidden), pixels,180,211,secondary);
             layers[count++] = place(visible ? hide : show, pixels,242,248,finalMode ? secondary : ink);
+        } else if (page == Page::LedPicker && ui.customEntry && !ui.customEntry->set) {
+            static const Palette onPill(background, custom_face::pillFill);
+            count += centeredText(layers+count,"Choose",242,268,84,false,onPill);
         } else if (!balorFace) {
             layers[count++] = place(ready_led_art::apply, ready_led_art::pixels,242,buttonTop,ink);
         }
@@ -1892,7 +2054,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         count+=centeredText(layers+count,time,180,102,200,true,seconds ? secondary : ink);
         if (!changed) paint(display,80,92,200,20,layers+first,count-first,false);
     }
-    if ((changed || firstWorkingCredit) && page==Page::Ready && reps.phase==ready_reps::Phase::Active &&
+    if ((changed || firstWorkingCredit || targetCueChanged) && page==Page::Ready && reps.phase==ready_reps::Phase::Active &&
         !ui.repCue && !ui.targetCue) {
         const int first = count;
         if (loadVisible && !reps.working)
@@ -1907,14 +2069,16 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                                   ready_rep_art::pixels,180,loadVisible ? 203 : 224,secondary);
         if (!changed) paint(display,55,203,250,20,layers+first,count-first,true);
     }
-    if (changed && page==Page::Ready && reps.phase==ready_reps::Phase::Active && (ui.repCue || ui.targetCue)) {
+    if ((changed || targetCueChanged) && page==Page::Ready && reps.phase==ready_reps::Phase::Active && (ui.repCue || ui.targetCue)) {
+        const int first = count;
         static const Palette accent(0x98e4cf);
         const bool startReference = modes.perRepKg() != 0;
         const char* cue = "Rep reminder";
         if (ui.targetCue)
             cue = ui.repCue ? (startReference ? "Rep reminder · Start hit" : "Rep reminder · At target") :
                               (startReference ? "Starting weight reached" : "Target reached");
-        count+=centeredText(layers+count,cue,180,loadVisible ? 215 : 229,250,true,accent);
+        count+=centeredText(layers+count,cue,180,loadVisible ? 213 : 229,250,true,accent);
+        if (!changed) paint(display,55,203,250,20,layers+first,count-first,true);
     }
     if (!balorFace && (changed || feedbackChanged)) {
         const int feedbackTop = compactOption ? 325 : (((page == Page::Ready && !counting) || isMenuPage(page)) ? 286 : 308);
@@ -1933,7 +2097,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
             count+=centeredText(layers+count,"Weak Bluetooth signal",180,308,220,false,offline);
         if (!changed) paint(display,70,296,220,24,layers+first,count-first,true);
     }
-    if (!balorFace && (changed || statusChanged || clockTicks)) {
+    if (!balorFace && (changed || statusChanged || clockTicks || customTurned)) {
         const ready_art::Mask* mask = &ready_art::searching;
         const Palette* color = &secondary;
         switch (status) {
@@ -1942,14 +2106,14 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         case ReadyLinkStatus::Connected: mask = &ready_art::connected; color = &ink; break;
         case ReadyLinkStatus::Unavailable: mask = &ready_art::unavailable; color = &offline; break;
         }
-        const int statusTop = showWeightGauge ? 60 : 52;
+        const int statusTop = showWeightGauge || editor ? 60 : 52;
         layers[count++] = place(*mask,ready_art::pixels,180,statusTop,*color);
         if (!changed && statusChanged) paint(display,75,statusTop,210,17,&layers[count-1],1,true);
     }
-    if (!balorFace && (changed || batteryChanged || clockTicks)) {
+    if (!balorFace && (changed || batteryChanged || clockTicks || customTurned)) {
         const int first = count;
-        const int batteryTop = showWeightGauge ? 39 : 26;
-        count += batteryLayers(batteryPercent,layers+count,batteryTop);
+        const int batteryTop = showWeightGauge || editor ? 39 : 26;
+        count += batteryLayers(batteryLevel,layers+count,180,batteryTop,ready_battery_art::large);
         if (!changed && batteryChanged) paint(display,155,batteryTop,50,21,layers+first,count-first,true);
     }
     // The upper line is the live value. The lower line is a TUT result, an
@@ -1979,10 +2143,14 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         else
             ready_weight::formatTarget(text,sizeof(text),weight,ui.metric);
         const int firstDigit = count;
-        count += numberLayers(text,layers+count,false,loadVisible ? 161 : 172,
-                              center == Readout::Reps && reps.pendingRep ? secondary : ink);
+        count += numberLayers(text,layers+count,false,loadVisible ? 161 : 172,ink);
         if (!changed) paint(display,35,loadVisible ? 119 : 130,290,
                             84,layers+firstDigit,count-firstDigit,showWeightGauge);
+        if (!changed && ready_tilt::tilt) {
+            // Show a new number before composing anything else.
+            ready_panel_delta::flush(display,transferPixels,transferCapacity,132);
+            ready_tilt::send(display,transferPixels,transferCapacity,ready_tilt::numberTop,ready_tilt::numberBottom);
+        }
     }
     if (!changed && sameActiveSet && !lastReps.warmup && !lastReps.working && (reps.warmup || reps.working)) {
         const auto& hint = ready_workout_art::waitingTrainer;
@@ -2033,6 +2201,15 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         lastName = name;
         lastPage = static_cast<int>(page);
     }
+    if (customTurned && !changed) {
+        for (const custom_color::Editor* e : {static_cast<const custom_color::Editor*>(&previousEditor), editor}) {
+            const auto p = custom_face::at(custom_face::markerDegrees(*e),custom_face::ringMiddle);
+            const int left = std::max(0,int(p.x)-19), top = std::max(0,int(p.y)-19);
+            paint(display,left,top,std::min(width,int(p.x)+21)-left,std::min(width,int(p.y)+21)-top,layers,count,true);
+        }
+        paint(display,120,114,120,108,layers,count,true);
+    }
+    if (editor) previousEditor = *editor;
     // RC33: repaint the bars whose height changed.
     if (barsChanged && !changed) {
         if (nextBarLeft != previousBarLeft) paint(display,barLeftX,barTop,barWidth,barHeight,layers,count,false);
@@ -2059,9 +2236,11 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     const int priorityY = clockNavigation ? 90 : (clock && previousClock.state != ui.clock.state ? 274 : 132);
     ready_panel_delta::flush(display,transferPixels,transferCapacity,priorityY);
     ready_panel_delta::capture = ready_panel_delta::compare = false;
+    ready_tilt::flush(display,transferPixels,transferCapacity);
+    updateTiltedArc(display);
     if (clock) previousClock=ui.clock;
     lastFeedback = feedback;
-    lastBatteryPercent = batteryPercent;
+    lastBatteryLevel = batteryLevel;
     lastStatus = static_cast<int>(status);
     lastTarget = weight;
     lastMetric = ui.metric;

@@ -106,7 +106,7 @@ Full steps: [Spoken reps or beeps](https://herovello.github.io/VT-Imp-Dial/guide
 - **Set lock** ignores bumps to the knob during a set.
 
 ### See every rep
-- Rep count from the trainer, with the next rep shown in grey as you reach the top.
+- Rep count from the trainer, with each new number shown as you reach the top.
 - Range of motion around the rim, live load, and left/right balance.
 - Speed loss warnings, and a summary with a rest countdown after each set.
 
@@ -128,7 +128,7 @@ Next, I'm printing a magnetic backing so my dial runs on battery and sticks to t
 - **Battery:** [the LiPo battery I bought](https://www.amazon.com/dp/B0FT3CZ6N1)
 - **Magnets:** [the magnets I bought](https://www.amazon.com/dp/B0F4KQZ164)
 
-The dial already shows its battery level, and shows a charging indicator on USB power.
+The dial already shows its battery level as one to four bars, and shows USB with a bolt on USB power.
 
 ---
 
@@ -136,6 +136,7 @@ The dial already shows its battery level, and shows a charging indicator on USB 
 
 See the [Releases page](https://github.com/herovello/VT-Imp-Dial/releases) for every release.
 
+- **V1.1** gives three Fiendish Theme modes new names (Ironforged, Chainbound and Retribution), adds your own LED colors and a Screen rotation setting, makes rep counts and rep vibration clearer, and shows the battery as bars. [Release notes](docs/release-notes/V1.1.md)
 - **V1** is the first public release: the Fiendish Theme with Balor artwork, a start-up animation, spoken reps and beeps on the beat, a Speaker Bluetooth switch and a USB charging indicator. [Release notes](docs/release-notes/V1.md)
 
 ---

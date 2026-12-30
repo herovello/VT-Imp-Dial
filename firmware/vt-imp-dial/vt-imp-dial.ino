@@ -15,13 +15,14 @@
 #include "rotary.hpp"
 #include "touch_retry.hpp"
 #include "ready_led_colors.hpp"
+#include "ready_custom_color.hpp"
 #include "landing.hpp"
 
 constexpr uint32_t kSaveDelayMs = 1200;
 
 Preferences settings;
 ready_battery::Reader battery;
-int batteryPercent = -1;
+int batteryLevel = -1;
 bool storageReady = false;
 bool panelReady = false;
 bool encoderReady = false;
@@ -31,8 +32,10 @@ int savedTargetCode = 0;
 ready_dial_input::Response dialResponse;
 ready_sleep::IdleTimer screenIdle;
 uint32_t lastInputMs = 0;
-constexpr int kSchemeCount = sizeof(led_presets::schemes) / sizeof(led_presets::schemes[0]);
-static_assert(kSchemeCount > 0, "Phoenix LED palette is empty");
+constexpr int kSchemeCount = custom_color::choices;  // The fixed colors, then Custom.
+custom_color::Choice customColor;
+custom_color::Editor customEditor;
+uint32_t customPlayAt = 0;
 int selectedScheme = -1;
 int previewScheme = 0;
 ready_face::Page page = ready_face::Page::Ready;
@@ -59,17 +62,14 @@ bool microphoneReady = false;
 const char* voiceTestResult = nullptr;
 uint32_t voiceTestGeneration = 0;
 ready_review::Cues setCues;
+ready_review::RepCalls repCalls;
 ready_review::Stats completedSet;
 ready_insight::Summary completedInsight;  // RC33
 const char* completedInterruption = nullptr;
 ready_review::Overlay postSet;
 bool pendingFirstLoadCheck = false;
 bool repCueVisible = false;
-bool repFlashVisible = false;   // RC33: rim pulse on a confirmed working rep.
-uint32_t repFlashAt = 0;
-bool repFlashPending = false;
 bool speedBuzzed = false;  // RC34: one velocity-loss buzz per set.    // RC34: the flash starts one pass after the new rep number is drawn.
-constexpr uint32_t kRepFlashMs = 500;
 bool targetCueVisible = false;
 bool stallFlashVisible = false;
 bool clockReturnHeld = false;
@@ -302,8 +302,51 @@ void publishWorkoutSelection() {
 }
 
 void queueSelectedLed() {
-    const auto& scheme = led_presets::schemes[selectedScheme];
-    readyLinkSetLed(scheme.rgb, scheme.brightness);
+    const auto scheme = custom_color::schemeAt(selectedScheme, customColor);
+    readyLinkSetLed(scheme.rgb, scheme.brightness, scheme.cycle);
+}
+
+void saveLedChoice(int index) {
+    const auto scheme = custom_color::schemeAt(index, customColor);
+    saveFailed = !storageReady || settings.putString("led-scheme", scheme.name) == 0;
+}
+
+// Saves a finished custom color and selects it. If it cannot be stored, the
+// chooser stays open and says so.
+void finishCustomColor() {
+    auto choice = customEditor.draft;
+    choice.set = true;
+    saveFailed = !storageReady || settings.putUInt(custom_color::storageKey, choice.packed()) != sizeof(uint32_t);
+    if (saveFailed) return;
+    customColor = choice;
+    selectedScheme = custom_color::listIndex;
+    saveLedChoice(selectedScheme);
+    queueSelectedLed();
+    page = menuPage();
+}
+
+void restoreLedChoice() {
+    customColor = custom_color::Choice::restore(settings.getUInt(custom_color::storageKey, 0));
+    auto name = settings.getString("led-scheme", "");
+    // V1.1-colors had two more. Navy is Blue now; American Eagle becomes a
+    // rotating Custom color unless one is already saved.
+    if (name == "Navy") {
+        name = "Blue";
+        settings.putString("led-scheme", "Blue");
+    } else if (name == "American Eagle") {
+        if (!customColor.set) customColor = custom_color::eagle();
+        if (settings.putUInt(custom_color::storageKey, customColor.packed()) == sizeof(uint32_t))
+            settings.putString("led-scheme", custom_color::name);
+        name = custom_color::name;
+    }
+    for (int i = 0; i < kSchemeCount; ++i) {
+        if (i == custom_color::listIndex && !customColor.set) continue;
+        if (name == custom_color::schemeAt(i, customColor).name) {
+            selectedScheme = i;
+            queueSelectedLed();
+            break;
+        }
+    }
 }
 
 const char* bluetoothReadiness(const ready_pairing::View& state, ReadyLinkStatus status) {
@@ -327,6 +370,22 @@ const char* bluetoothReadiness(const ready_pairing::View& state, ReadyLinkStatus
     return readyLinkReadiness();
 }
 
+// The picture and the touch coordinates always turn together.
+void setScreenRotation(int step) {
+    if (panelReady) {
+        const int before = ready_panel::rotation;
+        step = ready_panel::setRotation(step);
+        if (step != before) ready_face::begin(ready_panel::display());
+    }
+    touch_retry::setRotation(step);
+}
+
+// What the drawing and the touch areas need to know about the custom color.
+void addCustomColor(ready_face::Extras& ui) {
+    if (page == ready_face::Page::CustomColor) ui.customEditor = &customEditor;
+    if (page == ready_face::Page::LedPicker && previewScheme == custom_color::listIndex) ui.customEntry = &customColor;
+}
+
 void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_reps::View& reps) {
     if (!panelReady) return;
     const int index = page == ready_face::Page::LedPicker ? previewScheme : selectedScheme;
@@ -334,15 +393,10 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
     const uint32_t* colors = nullptr;
     uint32_t visible[3]{};
     if (index >= 0) {
-        const auto& scheme = led_presets::schemes[index];
-        name = scheme.name;
-        for (int i = 0; i < 3; ++i) {
-            for (int shift = 0; shift <= 16; shift += 8) {
-                const uint32_t channel = (scheme.rgb[i] >> shift) & 0xff;
-                visible[i] |= static_cast<uint32_t>(channel * scheme.brightness + 0.5f) << shift;
-            }
-        }
-        if (visible[0] || visible[1] || visible[2]) colors = visible;
+        const auto scheme = custom_color::schemeAt(index, customColor);
+        name = led_presets::displayName(scheme, reviewPrefs.fiendish);
+        const bool empty = index == custom_color::listIndex && !customColor.set;
+        if (!empty && led_presets::screenColors(scheme, visible)) colors = visible;
     }
     const char* feedback = nullptr;
     if (saveFailed || modeSaveFailed) feedback = "Not saved";
@@ -350,6 +404,7 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
     else if (ledStatus == ReadyLedStatus::Pending) feedback = "Waiting for trainer";
     ready_face::Extras ui;
     ui.metric = reviewPrefs.metric;
+    addCustomColor(ui);
     if (page == ready_face::Page::MachineDiagnostics)
     {
         ui.fault = readyLinkLastFault(displayedFaultRevision);
@@ -418,6 +473,8 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
             ui.menuHint = "Animation at power-on";
         else if (menu.focus == ready_menu::Item::FiendishTheme)
             ui.menuHint = "Mode names and Balor art";
+        else if (menu.focus == ready_menu::Item::Rotation)
+            ui.menuHint = "Turn the picture to suit the mount";
         else if (menu.focus == ready_menu::Item::SpeakerPower)
             ui.menuHint = reviewPrefs.speakerOn ? "Off stops searching · keeps pairing" : "On reconnects the paired speaker";
         else if (menu.focus == ready_menu::Item::Speaker)
@@ -448,17 +505,18 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
         } else if (ui.stallEditor) ui.dialMax = ready_workout::maxStallSeconds;
         if (ui.hapticEditor) {
             const char* hint = menu.focus == ready_menu::Item::RepBeats
-                ? (reviewPrefs.vibration ? "750 ms buzz per working rep" : "Vibration is off")
+                ? (reviewPrefs.vibration ? "A tap at the top of each rep" : "Vibration is off")
                 : "Turn for On or Off";
             ui.editorHint = hapticTestStatus ? hapticTestStatus : hint;
         }
         else if (menu.focus == ready_menu::Item::Brightness)
             ui.editorHint = ready_panel::backlightPwm ? "Turn to preview" : "Backlight control unavailable";
+        else if (menu.focus == ready_menu::Item::Rotation) ui.editorHint = "Degrees · turn until upright";
         else if (menu.focus == ready_menu::Item::ScreenSleep) ui.editorHint = "Turn for idle timeout";
         else if (menu.focus == ready_menu::Item::Landing)
             ui.editorHint = menu.draftOn ? "2 s at power-on · tap to skip" : "Straight to Home at power-on";
         else if (menu.focus == ready_menu::Item::FiendishTheme)
-            ui.editorHint = menu.draftOn ? "Iron · Chained Up · Balor Mode" : "Usual names · no Balor art";
+            ui.editorHint = menu.draftOn ? "Ironforged · Balor Mode" : "Usual names · no Balor art";
         else if (menu.isDuration()) ui.editorHint = "15 s steps · also the rest countdown";
         else if (ui.countdownEditor) ui.editorHint = "Turn for seconds · Off below 1";
         else if (menu.focus == ready_menu::Item::SpeedEnd)
@@ -538,12 +596,11 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
         ui.summaryDetail = completedInterruption ? completedInterruption : detail;
     }
     ui.repCue = repCueVisible;
-    ui.repFlash = repFlashVisible;
     ui.targetCue = targetCueVisible;
     ui.stallFlash = stallFlashVisible;
     ui.stallSeconds = reviewPrefs.stallSeconds;
     ready_face::draw(ready_panel::display(), targetLb, status, page, name, colors,
-                     quickSteps, modeView, feedback, reps, batteryPercent, ui);
+                     quickSteps, modeView, feedback, reps, batteryLevel, ui);
     if (isClockPage()) clockStateOnScreen=ui.clock.state;
 }
 
@@ -588,6 +645,12 @@ void handleLockedTap(int x, int y, ReadyLinkStatus status, const ready_reps::Vie
     if (action == ready_face::Action::Back || action == ready_face::Action::RetryStop) handleTap(x, y, status);
 }
 
+void customColorBack() {
+    saveFailed = false;
+    if (customEditor.back()) page = ready_face::Page::LedPicker;
+    customPlayAt = millis();
+}
+
 void handleTap(int x, int y, ReadyLinkStatus) {
     const auto reps = readyLinkReps();
     if (page == ready_face::Page::Ready &&
@@ -597,6 +660,7 @@ void handleTap(int x, int y, ReadyLinkStatus) {
     ready_face::Extras hit;
     hit.editorToggle = page == ready_face::Page::SettingEditor && menu.hasSwitch();
     hit.hapticEditor = page == ready_face::Page::SettingEditor && menu.hasHapticPreview();
+    addCustomColor(hit);
     auto action = ready_face::actionAt(x, y, page, modeView, reps, hit);
     if (isClockPage() && action==ready_face::Action::None) { clockTouch(x,y,false); return; }
     if (action == ready_face::Action::SelectSetting) {
@@ -672,7 +736,8 @@ void handleTap(int x, int y, ReadyLinkStatus) {
         case ready_face::Action::TestVibration: {
             const bool beat = menu.focus == ready_menu::Item::RepBeats;
             const bool enabled = menu.draftOn && (!beat || reviewPrefs.vibration);
-            hapticTestStatus = ready_haptic::message(ready_haptic::preview(enabled));
+            hapticTestStatus = ready_haptic::message(ready_haptic::preview(
+                enabled, beat ? ready_haptic::strongClick : ready_haptic::alert750ms));
             if (Serial) Serial.printf("Vibration test: %s\r\n", hapticTestStatus);
             return;
         }
@@ -715,6 +780,15 @@ void handleTap(int x, int y, ReadyLinkStatus) {
             previewScheme = selectedScheme >= 0 ? selectedScheme : 0;
             page = ready_face::Page::LedPicker;
             break;
+        case ready_face::Action::OpenCustom:
+            customEditor.begin(customColor);
+            page = ready_face::Page::CustomColor;
+            break;
+        case ready_face::Action::CustomSteady: customEditor.turn(-1); break;
+        case ready_face::Action::CustomRotating: customEditor.turn(1); break;
+        case ready_face::Action::CustomFirst: customEditor.change(0); break;
+        case ready_face::Action::CustomSecond: customEditor.change(1); break;
+        case ready_face::Action::CustomThird: customEditor.change(2); break;
         case ready_face::Action::OpenPerRep:
             editorOrigin = page;
             modeView.draft = modeView.perRepKg();
@@ -738,6 +812,7 @@ void handleTap(int x, int y, ReadyLinkStatus) {
                 if (storageReady) settings.putInt("speaker-volume", reviewPrefs.speakerVolume);
                 page = menuPage();
             }
+            else if (page == ready_face::Page::CustomColor) customColorBack();
             else if (isMenuDetail(page))
                 page = menuPage();
             else
@@ -764,6 +839,8 @@ void handleTap(int x, int y, ReadyLinkStatus) {
                                        ready_panel::setBrightness(candidate.brightness);
                 if (menu.focus == ready_menu::Item::RepBeats)
                     saveFailed = !storageReady || !settings.putBool("rep-beats", candidate.repBeats);
+                else if (menu.focus == ready_menu::Item::Rotation)
+                    saveFailed = !storageReady || settings.putInt("rotation-15", candidate.rotation) != sizeof(int32_t);
                 else if (menu.focus == ready_menu::Item::ScreenSleep)
                     saveFailed = !storageReady || settings.putInt("screen-sleep", candidate.sleepSeconds) != sizeof(int32_t);
                 else if (menu.focus == ready_menu::Item::Stall)
@@ -811,9 +888,18 @@ void handleTap(int x, int y, ReadyLinkStatus) {
                 page = ready_face::Page::Ready;
                 break;
             }
+            if (page == ready_face::Page::CustomColor) {
+                if (customEditor.next()) finishCustomColor();
+                customPlayAt = millis();
+                break;
+            }
+            if (previewScheme == custom_color::listIndex && !customColor.set) {
+                customEditor.begin(customColor);
+                page = ready_face::Page::CustomColor;
+                break;
+            }
             selectedScheme = previewScheme;
-            saveFailed = !storageReady ||
-                         settings.putString("led-scheme", led_presets::schemes[selectedScheme].name) == 0;
+            saveLedChoice(selectedScheme);
             queueSelectedLed();
             page = menuPage();
             break;
@@ -857,6 +943,8 @@ void handleSwipe(touch_retry::Kind kind) {
         clockDirty=true;
     } else if (page == ready_face::Page::ClockVisibility && (kind == Kind::Up || kind == Kind::Down)) {
         menu.clockCursor = (menu.clockCursor + (kind == Kind::Up ? 1 : 2)) % 3;
+    } else if (page == ready_face::Page::CustomColor) {
+        if (kind == Kind::Right) customColorBack();
     } else if (isMenuDetail(page) && kind == Kind::Right) {
         page = menuPage();
     } else if (page == ready_face::Page::Bluetooth) {
@@ -896,8 +984,10 @@ const char* linkText(ReadyLinkStatus status) {
 // by a reset during a set skips it at once.
 void playLanding() {
     auto& lcd = ready_panel::display();
-    auto write = [&lcd](int x, int y, int w, int h, uint16_t* pixels) { lcd.draw16bitRGBBitmap(x, y, pixels, w, h); };
+    auto write = [&lcd](int x, int y, int w, int h, uint16_t* pixels) { ready_tilt::write(lcd, x, y, pixels, w, h); };
     landing::State shown;
+    ready_panel::settle();
+    int lit = 0;
     const uint32_t start = millis();
     bool skipped = false;
     int direction;
@@ -915,6 +1005,11 @@ void playLanding() {
         }
         const int frame = std::min<int>(landing::frameCount - 1, elapsed / landing::frameMs);
         shown = landing::show(frame, shown, ready_face::transferPixels, ready_face::transferCapacity, write);
+        ready_tilt::flush(lcd, ready_face::transferPixels, ready_face::transferCapacity);
+        if (lit < 256) {  // V1.1: raise the backlight over the first, nearly black frames.
+            lit = std::min(256, (frame + 1) * 64);
+            ready_panel::light(lit);
+        }
         const uint32_t nextFrame = start + uint32_t(frame + 1) * landing::frameMs;
         while (int32_t(nextFrame - millis()) > 0 && !(encoderReady && uxQueueMessagesWaiting(rotary::detail::turns)))
             delay(1);
@@ -933,6 +1028,7 @@ void playLanding() {
 }
 
 void setup() {
+    ready_panel::dark();  // V1.1: no light until there is a picture to show.
     Serial.begin(115200);
     storageReady = settings.begin("ready-dial", false);
     if (storageReady) {
@@ -960,20 +1056,15 @@ void setup() {
         savedModes = modeView.packed();
         modeView.restoreOptions(settings.getInt("set-options", savedOptions));
         savedOptions = modeView.optionsPacked();
-        const auto name = settings.getString("led-scheme", "");
-        for (int i = 0; i < kSchemeCount; ++i) {
-            if (name == led_presets::schemes[i].name) {
-                selectedScheme = i;
-                queueSelectedLed();
-                break;
-            }
-        }
+        restoreLedChoice();
     }
-    panelReady = ready_panel::begin(reviewPrefs.brightness);
+    panelReady = ready_panel::begin(reviewPrefs.brightness, reviewPrefs.rotation);
+    touch_retry::setRotation(ready_panel::rotation);
     const bool showLanding = panelReady && reviewPrefs.landing;  // RC37
     if (panelReady && !showLanding) {
         ready_face::begin(ready_panel::display());
         drawReady(ReadyLinkStatus::Searching, readyLinkLedStatus(), {});
+        ready_panel::light();
     }
     encoderReady = rotary::begin();
     touchBusReady = touch_retry::begin();
@@ -987,6 +1078,7 @@ void setup() {
         playLanding();
         ready_face::begin(ready_panel::display());
         drawReady(readyLinkStatus(), readyLinkLedStatus(), readyLinkReps());
+        ready_panel::light();  // A skipped landing may not have reached full brightness.
         readyLinkEnablePickup(true);
     }
     if (reviewPrefs.anyVoice()) applyVoiceSetting(true);
@@ -1068,9 +1160,8 @@ void loop() {
     advanceClocks(millis());
     ready_audio::service(millis());
     const bool wasAsleep = ready_panel::sleeping;
-    const int lastBattery = batteryPercent;
-    battery.poll(millis());
-    batteryPercent = battery.shown(millis());  // V1: alternates USB and the charging bolt
+    const int lastBattery = batteryLevel;
+    batteryLevel = battery.poll(millis());  // V1.1: a stage, not a percentage
     const double oldTarget = targetLb;
     const int oldEchoLevel = modeView.echoLevel;
     const auto oldPage = page;
@@ -1087,6 +1178,7 @@ void loop() {
     const int oldDraft = modeView.draft;
     const int oldModeCursor = modeView.cursor;
     const int oldPreview = previewScheme;
+    const auto oldCustom = customEditor;
     const auto oldMenuItem = menu.focus;
     const int oldMenuDraft = menu.draft;
     const int oldClockCursor = menu.clockCursor;
@@ -1096,7 +1188,7 @@ void loop() {
     const char* previousHapticStatus = hapticTestStatus;
     const char* previousVoiceTest = voiceTestResult;
     const bool wasMicrophoneReady = microphoneReady;
-    const bool oldRepCue = repCueVisible, oldTargetCue = targetCueVisible, oldRepFlash = repFlashVisible;
+    const bool oldRepCue = repCueVisible, oldTargetCue = targetCueVisible;
     static bool lastRestPulse = false;
     const bool restPulseNow = onPostSetPage() && postSet.restPulse(ready_link::nowMs());
     const bool restPulseChanged = restPulseNow != lastRestPulse;
@@ -1127,6 +1219,12 @@ void loop() {
             else if (toolClocksState.scrollLaps(direction)) clockDirty=true;
             continue;
         }
+        // Every click counts while turning around a color ring.
+        if (page == ready_face::Page::CustomColor && (customEditor.step == custom_color::Step::Color ||
+                                                      customEditor.step == custom_color::Step::Shade)) {
+            customEditor.turn(direction);
+            continue;
+        }
         const bool selector = page != ready_face::Page::Ready || modeView.selected == ready_modes::kEcho;
         if (selector && !dialResponse.acceptSelection(direction, stamp, millis())) continue;
         if (page == ready_face::Page::Bluetooth) {
@@ -1151,6 +1249,10 @@ void loop() {
                 modeView.draft = constrain(modeView.draft + direction, -3, 3);
             else
                 modeView.draft = constrain(modeView.draft + 10 * direction, 100, 130);
+            continue;
+        }
+        if (page == ready_face::Page::CustomColor) {
+            customEditor.turn(direction);
             continue;
         }
         if (page == ready_face::Page::LedPicker) {
@@ -1331,35 +1433,17 @@ void loop() {
                                          reviewPrefs.repReminder, reviewPrefs.tutCue);
         if (cues.rep) { repCueVisible = true; repCueAt = now; }
         if (cues.target) { targetCueVisible = true; targetCueAt = now; }
-        // RC33: the rim pulses with each confirmed working rep (Rep beats rules:
-        // no warmups, one pulse for a batch).
-        // RC34: draw the new number alone first; the ring flash follows on the
-        // next pass so the rep frame stays as light as RC32's.
-        if (repFlashPending) { repFlashPending = false; repFlashVisible = true; repFlashAt = now; }
-        if (cues.workingAdvance) repFlashPending = true;
+        // V1.1: the ring no longer flashes on a counted rep; it hid the cable
+        // position and read as a second, later count. The number is the signal.
         // RC36 rep counter on the speaker: warm-ups beep, working reps beep or are spoken.
         if (reps.warmup > lastReps.warmup && reps.working == 0) ready_audio::warmupRep(reviewPrefs.repCounter);
-        // RC37: count aloud at the top of the rep, when the grey number appears,
-        // instead of when the trainer confirms it near the bottom. A confirmed
-        // rep that never showed as pending is still announced then. If a pending
-        // rep is dropped (not counted), the next top announces that number again,
-        // the same way the screen shows it.
-        static uint32_t announcedRep = 0;
-        if (!reps.working && !reps.pendingRep) announcedRep = 0;
-        if (!reps.pendingRep && reps.working < announcedRep) announcedRep = reps.working;
-        const uint32_t heardRep = reps.pendingRep ? reps.working + 1 : reps.working;
-        if (heardRep > announcedRep && (reps.pendingRep || cues.workingAdvance)) {
-            announcedRep = heardRep;
-            ready_audio::workingRep(reviewPrefs.repCounter, heardRep);
+        // The spoken count and the rep tap both come with the number.
+        const uint32_t calledRep = repCalls.update(reps.working, reps.pendingRep, cues.workingAdvance);
+        if (calledRep) {
+            ready_audio::workingRep(reviewPrefs.repCounter, calledRep);
+            if (reviewPrefs.repBeats && reviewPrefs.vibration) ready_haptic::requestTap(now);
         }
-        if (cues.rep || cues.target) {
-            ready_haptic::pulse(reviewPrefs.vibration);
-        } else if (cues.workingAdvance && reviewPrefs.repBeats && reviewPrefs.vibration) {
-            const auto beat = ready_haptic::pulse(true, ready_haptic::alert750ms);
-            if (beat != ready_haptic::Result::Sent && Serial)
-                Serial.printf("Working rep %lu haptic: %s\r\n",
-                              static_cast<unsigned long>(reps.working), ready_haptic::message(beat));
-        }
+        if (cues.rep || cues.target) ready_haptic::pulse(reviewPrefs.vibration);
         // RC34: velocity loss as Phoenix: one buzz the first time a rep is 20%
         // slower than the first full-weight rep; with Speed auto-end on, two such
         // reps in a row end the set with the normal stop.
@@ -1369,14 +1453,16 @@ void loop() {
             if (Serial) Serial.printf("Velocity loss %d%% at working rep %lu\r\n", int(reps.insight.lossPercent),
                                       static_cast<unsigned long>(reps.working));
         }
+        // After the longer buzzes, so a tap never cuts one short.
+        if (ready_haptic::serviceTap(now) && ready_haptic::lastResult() != ready_haptic::Result::Sent && Serial)
+            Serial.printf("Rep tap: %s\r\n", ready_haptic::message(ready_haptic::lastResult()));
         // The stop itself is sent by the Bluetooth worker (readyLinkSetEndOptions).
         if (now - repCueAt >= kCueDurationMs) repCueVisible = false;
-        if (repFlashVisible && now - repFlashAt >= kRepFlashMs) repFlashVisible = false;
         if (now - targetCueAt >= kCueDurationMs) targetCueVisible = false;
     } else {
         setCues = {};
+        ready_haptic::cancelTap();
         repCueVisible = targetCueVisible = false;
-        repFlashVisible = repFlashPending = false;
         speedBuzzed = false;
     }
     const bool repsChanged = reps.phase != lastReps.phase || reps.armed != lastReps.armed ||
@@ -1394,6 +1480,14 @@ void loop() {
     if (panelReady && (oldPage != page || oldMenuDraft != menu.draft)) {
         const bool preview = page == ready_face::Page::SettingEditor && menu.focus == ready_menu::Item::Brightness;
         ready_panel::setBrightness(preview ? menu.draft : reviewPrefs.brightness);
+        // Leaving the editor by Back, a swipe or a starting set restores the saved rotation.
+        const bool turning = page == ready_face::Page::SettingEditor && menu.focus == ready_menu::Item::Rotation;
+        setScreenRotation(turning ? menu.draft : reviewPrefs.rotation);
+    }
+    if (page == ready_face::Page::CustomColor && customEditor.step == custom_color::Step::Preview &&
+        millis() - customPlayAt >= custom_color::playMs) {
+        customEditor.playing = (customEditor.playing + 1) % custom_color::slots;
+        customPlayAt = millis();
     }
     const ReadyLedStatus ledStatus = readyLinkLedStatus();
     updateClockPress(touching && !wakeContact && contactPage==page && isClockPage() &&
@@ -1408,7 +1502,7 @@ void loop() {
     const bool newFault = updateTick || diagnosticsTick || (page == ready_face::Page::MachineDiagnostics &&
                           displayedFaultRevision != ready_link::faultRevision.load());
     const bool changed = newFault || status != lastStatus || oldTarget != targetLb || oldPage != page ||
-                         oldPreview != previewScheme || lastLedStatus != ledStatus ||
+                         !(oldCustom == customEditor) || oldPreview != previewScheme || lastLedStatus != ledStatus ||
                          oldCountdown != modeView.countdownSeconds || wasCountdownEnabled != modeView.countdownEnabled ||
                          oldFirstCheck != modeView.firstLoadCheck ||
                          oldQuickSteps != quickSteps || oldComplications != modeView.showComplications ||
@@ -1422,7 +1516,7 @@ void loop() {
                          previousVoiceTest != voiceTestResult || wasMicrophoneReady != microphoneReady ||
                          lastRemaining != remaining ||
                          oldRepCue != repCueVisible || oldTargetCue != targetCueVisible ||
-                         oldRepFlash != repFlashVisible || restPulseChanged ||
+                         restPulseChanged ||
                          wasFlashingStall != stallFlashVisible ||
                          oldModeSaveFailed != modeSaveFailed;
     // Only a quiet Home screen can sleep. Keep the BLE worker, pickup gate,
@@ -1450,7 +1544,7 @@ void loop() {
         ready_panel::setSleeping(false);
     } else if (!ready_panel::sleeping &&
                (clockFrame || refreshBluetooth || wasInspecting != inspectConnection || changed || reps.load != lastReps.load ||
-                lastBattery != batteryPercent)) {
+                lastBattery != batteryLevel)) {
         const uint32_t frameStartUs = micros();
         drawReady(status, ledStatus, reps);
         const bool counting = reps.source != ready_reps::Source::Idle && !reps.returningToDeck();

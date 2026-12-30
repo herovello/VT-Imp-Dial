@@ -6,9 +6,6 @@
 
 namespace ready_battery {
 
-constexpr int unknown = -1;
-constexpr int external = -2;
-
 // ESP32-S3-Knob-Touch-LCD-1.8 schematic, sheets 2 and 4: BATT_ADC on GPIO1,
 // two equal 10k resistors on the switched supply. USB can raise this rail
 // above the cell voltage. No battery presence or charge-current reading.
@@ -36,6 +33,17 @@ inline int estimatePercent(unsigned railMv) {
     return 100;
 }
 
+// The estimate only has to be right to the nearest quarter or so.
+constexpr int stageFloor[] = {10, 30, 55, 80};  // Lowest percent for 1, 2, 3 and 4 bars.
+constexpr int stageMargin = 3;  // A stage comes back only this far above its floor, so it cannot flicker.
+
+inline int stageFor(int percent, int current) {
+    int stage = 0;
+    for (int i = 0; i < fullLevel; ++i)
+        if (percent >= stageFloor[i] + (isLevel(current) && i >= current ? stageMargin : 0)) stage = i + 1;
+    return stage;
+}
+
 class Reader {
 public:
     int poll(uint32_t now) {
@@ -57,16 +65,9 @@ public:
             filteredMv_ = 0;
         } else {
             filteredMv_ = filteredMv_ ? (3 * filteredMv_ + railMv_ + 2) / 4 : railMv_;
-            reading_ = estimatePercent(filteredMv_);
-            if (reading_ >= 0) lastCell_ = reading_;
+            reading_ = stageFor(estimatePercent(filteredMv_), reading_);
         }
         return reading_;
-    }
-
-    // V1: what the face shows. On USB, 2 s of USB, then 2 s of bolt + last reading.
-    int shown(uint32_t now) const {
-        if (reading_ != external || !((now / alternateMs) & 1)) return reading_;
-        return lastCell_ >= 0 ? charging + lastCell_ : chargingUnknown;
     }
 
     unsigned railMilliVolts() const { return railMv_; }
@@ -77,7 +78,6 @@ private:
     unsigned railMv_ = 0;
     unsigned filteredMv_ = 0;
     int reading_ = unknown;
-    int lastCell_ = unknown;
 };
 
 }  // namespace ready_battery

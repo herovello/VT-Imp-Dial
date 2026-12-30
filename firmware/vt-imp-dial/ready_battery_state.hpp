@@ -1,17 +1,14 @@
 #pragma once
-#include <cstdint>
 
 namespace ready_battery {
 
-// V1: on USB power the face alternates USB with a charging bolt. The bolt
-// frame is sent as charging + the last battery reading taken before USB
-// (101 when none). The rail reads USB, not the cell, so that number cannot
-// change while plugged in, and charging cannot be told apart from full.
-constexpr int charging = 1000;
-constexpr int chargingUnknown = charging + 101;
-constexpr uint32_t alternateMs = 2000;
+// V1.1: what the face shows is a stage, 0 (empty) to 4 (full), not a
+// percentage. The rail reads USB while plugged in, so charging cannot be told
+// apart from full, and the face shows USB with a bolt the whole time.
+constexpr int unknown = -1;
+constexpr int external = -2;
+constexpr int fullLevel = 4;
 
-inline bool isCharging(int shown) { return shown >= charging && shown <= chargingUnknown; }
-inline int chargingPercent(int shown) { return shown - charging; }  // 101 = unknown
+inline bool isLevel(int shown) { return shown >= 0 && shown <= fullLevel; }
 
 }  // namespace ready_battery
