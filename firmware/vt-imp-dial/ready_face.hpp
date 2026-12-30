@@ -1476,7 +1476,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
                  const char* feedbackText = nullptr, const ready_reps::View& trainerReps = {}, int batteryLevel = -1, const Extras& ui = {}) {
     static const Palette ink(white), secondary(muted), offline(0xe9c985);
     // RC31: a pending rep (top of the movement, not yet confirmed by the
-    // trainer) is shown as the next working number in grey, as in Phoenix.
+    // trainer) already counts in the number shown. V1.1: in white, so it changes once.
     ready_reps::View reps = trainerReps;
     if (reps.pendingRep && reps.phase == ready_reps::Phase::Active) ++reps.working;
     else reps.pendingRep = false;
@@ -1618,7 +1618,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
     if (page == Page::Ready && (reps.source != lastReps.source || reps.phase != lastReps.phase ||
         (!sameActiveSet && (center != readout(lastReps) || (counting && reps.status != lastReps.status))))) changed = true;
     const bool repsChanged = page == Page::Ready && center != Readout::Target &&
-        (reps.working != lastReps.working || reps.warmup != lastReps.warmup || reps.pendingRep != lastReps.pendingRep ||
+        (reps.working != lastReps.working || reps.warmup != lastReps.warmup ||
          reps.warmupTarget != lastReps.warmupTarget || reps.setupSeconds != lastReps.setupSeconds);
     const bool targetChanged = page == Page::Ready && center == Readout::Target &&
         (echo ? modes.echoLevel != lastModes.echoLevel : weight != lastTarget);
@@ -2143,8 +2143,7 @@ inline void draw(Arduino_GFX& display, double targetLb, ReadyLinkStatus status,
         else
             ready_weight::formatTarget(text,sizeof(text),weight,ui.metric);
         const int firstDigit = count;
-        count += numberLayers(text,layers+count,false,loadVisible ? 161 : 172,
-                              center == Readout::Reps && reps.pendingRep ? secondary : ink);
+        count += numberLayers(text,layers+count,false,loadVisible ? 161 : 172,ink);
         if (!changed) paint(display,35,loadVisible ? 119 : 130,290,
                             84,layers+firstDigit,count-firstDigit,showWeightGauge);
         if (!changed && ready_tilt::tilt) {

@@ -117,7 +117,7 @@ static void startClean(const Scene& s) {
 
 static void animations() {
     ready_modes::setFiendishTheme(false);
-    // A set: pickup, three warmups, working reps with the grey number at the top.
+    // A set: pickup, three warmups, working reps counted at the top.
     {
         Anim a("set");
         Scene s = base(); startClean(s);
@@ -383,9 +383,7 @@ int main() {
         s.reps.load.currentTenthsLb = 400; s.reps.load.currentTenthsKg = 181;
         s.reps.insight.romPermille = 860; s.reps.insight.tickPermille = 900;
         shot("set-working-4", s);
-        s.reps.pendingRep = true; s.reps.insight.romPermille = 960;
-        shot("set-working-pending-5", s);
-        s.reps.pendingRep = false; s.reps.working = 2; s.reps.load.currentTenthsLb = 286; s.reps.load.currentTenthsKg = 130;
+        s.reps.working = 2; s.reps.load.currentTenthsLb = 286; s.reps.load.currentTenthsKg = 130;
         s.reps.insight.romPermille = 700;
         shot("set-loading", s);
     }

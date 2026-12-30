@@ -248,9 +248,11 @@ int main(int argc, char** argv) {
                 CHECK(sent < 30000, "%s sends %ld pixels (mode %d tilt %d)", what, sent, mode, tilt * 15);
                 shown = next;
             };
-            reps.pendingRep = true; step("the grey number");
+            reps.pendingRep = true; step("the number at the top");
+            const auto atTop = shown;
             if (mode == ready_modes::kTut) { ui.targetCue = true; step("the target cue"); }
             reps.pendingRep = false; reps.working = rep; step("the counted rep");
+            if (mode == ready_modes::kOldSchool) CHECK(shown == atTop, "the count changes nothing on screen (tilt %d)", tilt * 15);
             if (mode == ready_modes::kTut) { ui.targetCue = false; step("the cue ending"); }
         }
         ui.repCue = true;

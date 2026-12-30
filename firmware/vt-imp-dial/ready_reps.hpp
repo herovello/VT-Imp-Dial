@@ -44,7 +44,7 @@ struct View {
     uint32_t warmupTarget = ready_workout::calibrationReps;
     uint32_t working = 0;
     // RC31: the trainer reported the top of the next working rep. Home shows
-    // working + 1 in grey until the trainer's count confirms it.
+    // working + 1 until the trainer's count confirms it.
     bool pendingRep = false;
     // RC31: no fresh cable reading for a few seconds during a set. The set
     // continues; Home says so instead of stopping.

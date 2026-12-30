@@ -73,7 +73,7 @@ private:
 };
 
 // RC37: which working rep to announce now, or 0. A rep is announced at its top,
-// when the grey number appears, instead of when the trainer confirms it near the
+// when its number appears, instead of when the trainer confirms it near the
 // bottom. A confirmed rep that never showed as pending is still announced then.
 // If a pending rep is dropped (not counted), the next top announces that number
 // again, the same way the screen shows it.

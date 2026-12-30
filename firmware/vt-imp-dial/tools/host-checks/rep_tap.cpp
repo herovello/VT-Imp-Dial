@@ -24,7 +24,7 @@ int main() {
     CHECK(!call(0, true) && !call(1, false), "not again when the trainer counts it");
     CHECK(call(1, true) == 2 && !call(1, false), "rep 2 at the top, then dropped");
     CHECK(call(1, true) == 2 && !call(2, false), "announced again on the next try");
-    CHECK(call(3, false) == 3, "a rep that never showed grey is announced when counted");
+    CHECK(call(3, false) == 3, "a rep that never showed as pending is announced when counted");
     CHECK(call(6, false) == 6 && !call(6, false), "one call for a batch");
     CHECK(!call(0, false) && call(0, true) == 1, "a new set starts over");
 

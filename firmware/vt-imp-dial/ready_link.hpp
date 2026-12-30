@@ -620,7 +620,7 @@ inline void receiveTrainerCounts(uint32_t epoch, const uint8_t* data, size_t siz
         const bool newTop = pending && !reps.pendingRep;
         reps.pendingRep = pending;
         if (credited) reps.status = ready_reps::Status::Receiving;
-        // RC34: Stop at top. The grey rep at the top of the target rep completes
+        // RC34: Stop at top. The pending rep at the top of the target rep completes
         // the set; the dial sends the normal stop (the trainer stays in unlimited reps).
         const int target = stopAtTopReps.load(std::memory_order_relaxed);
         if (newTop && target > 0 && !autoEndSent && stopAtTopAllowed() &&
@@ -1705,7 +1705,7 @@ inline void processCount(NimBLEClient& client, CountConnection& count,
                 }
                 // RC34: Speed auto-end (Phoenix: two reps in a row at 20 percent loss).
                 // The loss is known shortly after the top; with Stop at top on, the
-                // rep showing grey there is credited and the stop goes at once.
+                // rep pending there is credited and the stop goes at once.
                 if (iv.slowStreak >= ready_insight::autoEndStreak && !autoEndSent &&
                     speedAutoEnd.load(std::memory_order_relaxed)) {
                     autoEndSent = true;

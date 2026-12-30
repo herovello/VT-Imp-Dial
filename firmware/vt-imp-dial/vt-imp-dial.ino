@@ -1437,7 +1437,7 @@ void loop() {
         // position and read as a second, later count. The number is the signal.
         // RC36 rep counter on the speaker: warm-ups beep, working reps beep or are spoken.
         if (reps.warmup > lastReps.warmup && reps.working == 0) ready_audio::warmupRep(reviewPrefs.repCounter);
-        // The spoken count and the rep tap both come with the grey number.
+        // The spoken count and the rep tap both come with the number.
         const uint32_t calledRep = repCalls.update(reps.working, reps.pendingRep, cues.workingAdvance);
         if (calledRep) {
             ready_audio::workingRep(reviewPrefs.repCounter, calledRep);
