@@ -72,6 +72,25 @@ private:
     uint32_t seenTargetSerial_ = 0;
 };
 
+// RC37: which working rep to announce now, or 0. A rep is announced at its top,
+// when the grey number appears, instead of when the trainer confirms it near the
+// bottom. A confirmed rep that never showed as pending is still announced then.
+// If a pending rep is dropped (not counted), the next top announces that number
+// again, the same way the screen shows it.
+class RepCalls {
+public:
+    uint32_t update(uint32_t working, bool pending, bool workingAdvance) {
+        if (!working && !pending) announced_ = 0;
+        if (!pending && working < announced_) announced_ = working;
+        const uint32_t rep = pending ? working + 1 : working;
+        if (rep <= announced_ || !(pending || workingAdvance)) return 0;
+        return announced_ = rep;
+    }
+
+private:
+    uint32_t announced_ = 0;
+};
+
 class Overlay {
 public:
     void begin(uint32_t endedMs, int summarySeconds, int restSeconds) {

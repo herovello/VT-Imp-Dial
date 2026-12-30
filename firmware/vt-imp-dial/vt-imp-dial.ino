@@ -62,6 +62,7 @@ bool microphoneReady = false;
 const char* voiceTestResult = nullptr;
 uint32_t voiceTestGeneration = 0;
 ready_review::Cues setCues;
+ready_review::RepCalls repCalls;
 ready_review::Stats completedSet;
 ready_insight::Summary completedInsight;  // RC33
 const char* completedInterruption = nullptr;
@@ -504,7 +505,7 @@ void drawReady(ReadyLinkStatus status, ReadyLedStatus ledStatus, const ready_rep
         } else if (ui.stallEditor) ui.dialMax = ready_workout::maxStallSeconds;
         if (ui.hapticEditor) {
             const char* hint = menu.focus == ready_menu::Item::RepBeats
-                ? (reviewPrefs.vibration ? "750 ms buzz per working rep" : "Vibration is off")
+                ? (reviewPrefs.vibration ? "A tap at the top of each rep" : "Vibration is off")
                 : "Turn for On or Off";
             ui.editorHint = hapticTestStatus ? hapticTestStatus : hint;
         }
@@ -735,7 +736,8 @@ void handleTap(int x, int y, ReadyLinkStatus) {
         case ready_face::Action::TestVibration: {
             const bool beat = menu.focus == ready_menu::Item::RepBeats;
             const bool enabled = menu.draftOn && (!beat || reviewPrefs.vibration);
-            hapticTestStatus = ready_haptic::message(ready_haptic::preview(enabled));
+            hapticTestStatus = ready_haptic::message(ready_haptic::preview(
+                enabled, beat ? ready_haptic::strongClick : ready_haptic::alert750ms));
             if (Serial) Serial.printf("Vibration test: %s\r\n", hapticTestStatus);
             return;
         }
@@ -1435,27 +1437,13 @@ void loop() {
         // position and read as a second, later count. The number is the signal.
         // RC36 rep counter on the speaker: warm-ups beep, working reps beep or are spoken.
         if (reps.warmup > lastReps.warmup && reps.working == 0) ready_audio::warmupRep(reviewPrefs.repCounter);
-        // RC37: count aloud at the top of the rep, when the grey number appears,
-        // instead of when the trainer confirms it near the bottom. A confirmed
-        // rep that never showed as pending is still announced then. If a pending
-        // rep is dropped (not counted), the next top announces that number again,
-        // the same way the screen shows it.
-        static uint32_t announcedRep = 0;
-        if (!reps.working && !reps.pendingRep) announcedRep = 0;
-        if (!reps.pendingRep && reps.working < announcedRep) announcedRep = reps.working;
-        const uint32_t heardRep = reps.pendingRep ? reps.working + 1 : reps.working;
-        if (heardRep > announcedRep && (reps.pendingRep || cues.workingAdvance)) {
-            announcedRep = heardRep;
-            ready_audio::workingRep(reviewPrefs.repCounter, heardRep);
+        // The spoken count and the rep tap both come with the grey number.
+        const uint32_t calledRep = repCalls.update(reps.working, reps.pendingRep, cues.workingAdvance);
+        if (calledRep) {
+            ready_audio::workingRep(reviewPrefs.repCounter, calledRep);
+            if (reviewPrefs.repBeats && reviewPrefs.vibration) ready_haptic::requestTap(now);
         }
-        if (cues.rep || cues.target) {
-            ready_haptic::pulse(reviewPrefs.vibration);
-        } else if (cues.workingAdvance && reviewPrefs.repBeats && reviewPrefs.vibration) {
-            const auto beat = ready_haptic::pulse(true, ready_haptic::alert750ms);
-            if (beat != ready_haptic::Result::Sent && Serial)
-                Serial.printf("Working rep %lu haptic: %s\r\n",
-                              static_cast<unsigned long>(reps.working), ready_haptic::message(beat));
-        }
+        if (cues.rep || cues.target) ready_haptic::pulse(reviewPrefs.vibration);
         // RC34: velocity loss as Phoenix: one buzz the first time a rep is 20%
         // slower than the first full-weight rep; with Speed auto-end on, two such
         // reps in a row end the set with the normal stop.
@@ -1465,11 +1453,15 @@ void loop() {
             if (Serial) Serial.printf("Velocity loss %d%% at working rep %lu\r\n", int(reps.insight.lossPercent),
                                       static_cast<unsigned long>(reps.working));
         }
+        // After the longer buzzes, so a tap never cuts one short.
+        if (ready_haptic::serviceTap(now) && ready_haptic::lastResult() != ready_haptic::Result::Sent && Serial)
+            Serial.printf("Rep tap: %s\r\n", ready_haptic::message(ready_haptic::lastResult()));
         // The stop itself is sent by the Bluetooth worker (readyLinkSetEndOptions).
         if (now - repCueAt >= kCueDurationMs) repCueVisible = false;
         if (now - targetCueAt >= kCueDurationMs) targetCueVisible = false;
     } else {
         setCues = {};
+        ready_haptic::cancelTap();
         repCueVisible = targetCueVisible = false;
         speedBuzzed = false;
     }

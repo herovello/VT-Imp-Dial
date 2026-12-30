@@ -9,12 +9,14 @@ namespace ready_haptic {
 // The Waveshare knob's DRV2605 shares SDA11/SCL12 with the touchscreen.
 // The device's effect sequencer times the pulse, independent of the UI loop.
 constexpr uint8_t address = 0x5a;
+constexpr uint8_t strongClick = 1;  // One firm tap, over well before a fast rep ends.
 constexpr uint8_t strongBuzz = 14;
 constexpr uint8_t alert750ms = 15;
 
 enum class Result { Unavailable, Ready, Off, Sent, DriverError, DriverFault, UnknownChip, DidNotStart };
 static Result result = Result::Unavailable;
 static bool configured = false;
+static bool buzzing = false;  // A longer effect was started and may still be running.
 
 inline Result lastResult() { return result; }
 
@@ -80,6 +82,7 @@ inline Result play(uint8_t effect, bool verifyStart) {
         if (running < 0) { configured = false; return result = Result::DriverError; }
         if (!(running & 1)) { configured = false; return result = Result::DidNotStart; }
     }
+    buzzing = effect != strongClick;
     return result = Result::Sent;
 }
 
@@ -97,6 +100,36 @@ inline Result preview(bool enabled, uint8_t effect = alert750ms) {
     if (!enabled) return result = Result::Off;
     if (!begin()) return result;
     return play(effect, true);
+}
+
+// V1.1: the tap on each rep. Starting an effect stops the one before it, so a
+// tap waits for a running reminder or warning to finish, and is dropped when it
+// would come too late to belong to its rep.
+constexpr uint32_t tapWaitMs = 400, tapPollMs = 15;
+static bool tapWaiting = false;
+static uint32_t tapAskedAt = 0, tapCheckedAt = 0;
+
+inline void cancelTap() { tapWaiting = false; }
+inline void requestTap(uint32_t now) {
+    tapWaiting = true;
+    tapAskedAt = now;
+    tapCheckedAt = now - tapPollMs;
+}
+// Call on every pass, after any longer buzz has been started. True when this
+// call tried to play the tap; lastResult() says how that went.
+inline bool serviceTap(uint32_t now) {
+    if (!tapWaiting) return false;
+    if (now - tapAskedAt > tapWaitMs) { tapWaiting = false; return false; }
+    if (buzzing) {
+        if (now - tapCheckedAt < tapPollMs) return false;
+        tapCheckedAt = now;
+        const int running = readRegister(0x0c);  // The chip clears GO when an effect ends.
+        if (running >= 0 && (running & 1)) return false;
+        buzzing = false;
+    }
+    tapWaiting = false;
+    pulse(true, strongClick);
+    return true;
 }
 
 } // namespace ready_haptic

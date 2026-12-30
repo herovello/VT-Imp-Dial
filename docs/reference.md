@@ -4,7 +4,7 @@ This is the full manual for the dial firmware, with the release notes for every 
 
 ## What changed in V1.1
 
-V1.1 renames three Fiendish Theme modes, adds a Screen rotation setting, replaces the battery percentage with bars, and fixes a cut-off label and a flash at power-on. Settings saved by V1 carry over, and the speaker chip does not need updating.
+V1.1 adds your own LED colors and a Screen rotation setting, makes rep counts and rep vibration clearer, renames three Fiendish Theme modes, replaces the battery percentage with bars, and fixes a cut-off label and a flash at power-on. Settings saved by V1 carry over, and the speaker chip does not need updating.
 
 1. **New Fiendish Theme names.** With **Settings → Fiendish Theme** on, Old School is now **Ironforged** (was Iron), TUT is **Chainbound** (was Chained Up) and Echo is **Retribution** (was Sync). Balor Mode, Descent and Fury keep their names, and so do the usual names with the theme off. Only the names change: your selected mode, saved settings and training are the same.
 2. **Screen rotation.** **Settings → Screen rotation** (0 to 345 degrees, in 15 degree steps) turns the picture so you can mount the dial with the cable pointing any way. Turn the ring until it reads upright, then tap **Apply**. Taps and swipes turn with the picture, and the ring keeps its direction.
@@ -14,6 +14,7 @@ V1.1 renames three Fiendish Theme modes, adds a Screen rotation setting, replace
 6. **New LED colors.** **Settings → LED color** adds **RGB**, which steps the trainer's lights through seven colors while no set is running, like Phoenix's hidden Disco Mode. With Fiendish Theme on, RGB is called **Tiamat**. **Blue** is now a deep navy shade.
 7. **Your own LED color.** **Custom**, at the end of the LED color list, makes a color on the dial. Choose **Steady** for one color or **Rotating** for three that the trainer steps through, turn around the rainbow ring to pick each color, then pick its shade.
 8. **Clearer rep counts.** The ring no longer lights up all the way round for half a second when a rep counts. It keeps following your cables, and the number is the signal. The TUT target cue also leaves the ring alone; it shows its message and buzzes. Your **Rep reminder** still lights the ring once.
+9. **Quicker rep vibration.** **Rep beats** is now a short tap at the top of the rep, as the number appears, instead of a three-quarter-second buzz when the trainer counts it near the bottom. On fast reps the old buzz ran into the next rep. If the trainer then doesn't count that rep, you will have felt a tap for it. The long buzz is kept for the slowing-down warning.
 
 ### First check for V1.1
 
@@ -22,7 +23,7 @@ V1.1 renames three Fiendish Theme modes, adds a Screen rotation setting, replace
 3. Try each **Settings → Screen rotation** setting: the picture fills the screen, and **Back** and **Apply** respond where they are drawn.
 4. Check the battery shows bars when unplugged, and **USB** with a bolt when plugged in.
 5. Turn the dial off and on: the screen stays dark, then the landing animation fades in without a flash.
-6. Do a light set: the number counts each rep and the ring only follows your cables.
+6. Do a light set: the number counts each rep and the ring only follows your cables. With **Rep beats** on, one short tap comes with each number.
 
 <details><summary>What changed in V1</summary>
 
@@ -385,7 +386,7 @@ Per rep is a trainer-controlled adjustment in kilograms. The TUT target cue and 
 | Timer & stopwatch | Show or hide Timer and Stopwatch individually. Both are shown on new installations. Each inherits the previous shared setting on upgrade. |
 | Weight ticks | On by default. Shows segmented ticks around the Ready weight selector, independent of Mode shortcut. Off gives the weight selector the plain rim. |
 | Voice control | Independent Voice start, Voice stop and Clock voice switches. Enable each one you want. On upgrade, an enabled RC22 voice switch enables both set commands. Clock voice starts off. |
-| Rep beats | On by default. A 750 ms buzz accompanies each new working count. Warmups and duplicate counts stay quiet. A delayed batch of credits gives one current buzz. A simultaneous reminder or TUT target cue takes priority. Vibration is the master switch. Test previews the same rep buzz. |
+| Rep beats | On by default. A short tap at the top of each working rep, when the grey number appears, including a rep the trainer then does not count. A rep that never showed in grey taps when the trainer counts it. Warmups and duplicate counts stay quiet. A delayed batch of credits gives one tap. A tap waits up to 0.4 seconds for a rep reminder, TUT target or speed loss buzz to finish, then is skipped. Vibration is the master switch. Test previews the same tap. |
 | TUT target cue | On by default. During TUT and TUT Beast Mode, the visual cue follows the per-cable target selected for that set. Each working rep can cue once. |
 | Vibration | On by default. Turn it off for visual-only cues. When enabled, the knob requests a buzz for the rep reminder, TUT target cue and end of the rest countdown, as well as an optional stall stop. Tap **Test** in this editor to check the motor offline. |
 

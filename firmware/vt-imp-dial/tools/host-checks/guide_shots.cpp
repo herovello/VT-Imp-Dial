@@ -434,6 +434,10 @@ int main() {
         e.ui.editorTitle = "Stop at top"; e.ui.editorValue = "8"; e.ui.dialValue = 8;
         e.ui.dialMin = 0; e.ui.dialMax = 99; e.ui.editorHint = "Ends at the top of this rep";
         shot("editor-stop-at-top", e);
+        Scene b = base(); b.page = ready_face::Page::SettingEditor;
+        b.ui.editorTitle = "Rep beats"; b.ui.editorValue = "On"; b.ui.editorToggle = b.ui.editorOn = b.ui.hapticEditor = true;
+        b.ui.editorHint = "A tap at the top of each rep";
+        shot("editor-rep-beats", b);
         Scene t = base(); t.page = ready_face::Page::SettingEditor;
         t.ui.editorTitle = "Fiendish Theme"; t.ui.editorValue = "On"; t.ui.editorToggle = true; t.ui.editorOn = true;
         t.ui.editorHint = "Ironforged · Balor Mode";
