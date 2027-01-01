@@ -90,6 +90,7 @@
 <p>The source is on <a href="https://github.com/herovello/VT-Imp-Dial">GitHub</a>. Every release also has the built firmware files, and a Mac script (<code>install-on-mac.sh</code>) that builds and installs with the Arduino command-line tools.</p></details>
 
 <p class="muted">The dial firmware is installed over USB only. It never uses Wi-Fi.</p>
+<p class="muted">When an install finishes, this page adds one to a <a href="https://github.com/herovello/VT-Imp-Dial/releases/tag/web-installs">public install count on GitHub</a>. It uses no cookies and sends no details about you or your dial.</p>
 </main>
 
 <footer class="site-footer"><div class="inner">
@@ -102,6 +103,7 @@
   <p>VT Imp Dial is a hobby project. It isn't affiliated with or endorsed by Vitruvian, Waveshare or Project Phoenix. The trainer can apply heavy resistance, so start light, and you use the dial at your own risk.</p>
 </div></footer>
 
+<script src="../assets/install-count.js"></script>
 <script>
   if (!("serial" in navigator)) document.body.classList.add("no-serial");
   fetch("manifest-dial.json").then(r => r.json()).then(m => {

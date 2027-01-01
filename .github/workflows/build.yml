@@ -129,6 +129,24 @@ jobs:
           body_path: docs/release-notes/${{ steps.version.outputs.version }}.md
           files: release/*.zip
 
+      # The web installer downloads one of these tiny files when an install
+      # finishes, so their download counts are the install counts. Only created
+      # once: uploading them again would reset the counts to zero.
+      - name: Create the install counter
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view web-installs --repo "$GITHUB_REPOSITORY" && exit 0
+          mkdir -p /tmp/counter && cd /tmp/counter
+          for f in dial-new-install dial-update speaker-install; do
+            echo "Counts web installs. Nothing to install here." > "$f.txt"
+          done
+          gh release create web-installs ./*.txt --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "Web install counter" \
+            --notes "Not a firmware release. The download count of each file is the number of installs finished from the web installer: new dials (Erase device ticked), dial updates, and speaker chips. Please don't download these files."
+
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
